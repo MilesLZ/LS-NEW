@@ -23,3 +23,14 @@ Note: course strings changed from `Valuation` to `Technicals` (domain `Valuation
 | Behaviorals | banks/beh-vault-technical.json | TQ | 0 | 2 | |
 
 Not yet processed from the packet: Rosenbaum & Pearl (s01), Valuation.pdf (s02, 892 pp.), The Most Important Thing (s07), Margin of Safety (s08), Quality Investing (s09). 13 near-duplicate question pairs across Vault guides were kept (different answers/wording), e.g. CG-04-014/HP-05-015 (LIBOR), FI-06-536/HP-05-033/TQ-01-029 (bond price vs yield).
+
+## Installment: textbook + investing books (all Technicals, validated 0 errors / 0 warnings)
+
+| File | Source (prefix) | Chapters | Cards | Notes |
+|---|---|---|---|---|
+| banks/tech-rosenbaum-pearl.json | Rosenbaum & Pearl, Investment Banking (RP) | 0 Intro; 1 Comps; 2 Precedent Transactions; 3 DCF; 4 LBOs; 5 LBO Analysis; 6 M&A Sale Process | 682 | Many exhibit pages garbled in extraction (pp. 82, 92–94, 100, 110, 125, 228, 243, 245–246, 249, 251, 253, 255, 257, 260, 265–273); cards use only figures stated in prose / legible tables. Source rounding differences noted per card. Back matter (index/bibliography) skipped. |
+| banks/tech-marks-most-important-thing.json | Howard Marks, The Most Important Thing (TM) | 1–20 | 468 | Domain "Investing philosophy". |
+| banks/tech-klarman-margin-of-safety.json | Seth Klarman, Margin of Safety (MS) | 0 Intro, 1–14 | 478 | Glossary/notes skipped. |
+| banks/tech-quality-investing.json | Cunningham/Eide/Hargreaves, Quality Investing (QI) | 1–5 (sections folded into chapters) | 320 | AKO appendix skipped. |
+
+Not processed: Valuation.pdf (892 pp., overlaps the Damodaran/McKinsey/Mauboussin banks; awaiting user decision). Source PDFs (47 page-range files from the user's four ZIPs) verified readable but not used yet; they are not in the repo.
