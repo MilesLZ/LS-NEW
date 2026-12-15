@@ -100,10 +100,13 @@ const latest=id=>{for(let i=DB.log.length-1;i>=0;i--)if(DB.log[i].id===id)return
 function gaps(){const seen={},out=[];for(let i=DB.log.length-1;i>=0;i--){const l=DB.log[i];if(seen[l.id])continue;seen[l.id]=1;if(l.res!=='right'&&byId(l.id))out.push(l)}return out}
 
 /* ===== queue ===== */
-const F={course:'all',ch:{},tag:{},rate:{0:1},star:0,order:'source',ids:null};
-function resetFilter(){F.course='all';F.ch={};F.tag={};F.star=0;F.order=SET().defFilter==='shuffle'?'shuffle':'source';F.ids=null;F.rate=SET().defFilter==='unrated'?{0:1}:SET().defFilter==='weak'?{1:1,2:1}:{}}
+const F={course:'all',ch:{},tag:{},topic:{},rate:{0:1},star:0,order:'source',ids:null};
+function resetFilter(){FS.init=1;F.course='all';F.ch={};F.tag={};F.topic={};F.star=0;F.order=SET().defFilter==='shuffle'?'shuffle':'source';F.ids=null;F.rate=SET().defFilter==='unrated'?{0:1}:SET().defFilter==='weak'?{1:1,2:1}:{}}
 const inc=m=>Object.keys(m).filter(k=>m[k]===1),exc=m=>Object.keys(m).filter(k=>m[k]===-1);
+const topicsOf=c=>(Array.isArray(c.tags)?c.tags:[]).map(x=>String(x).trim().toLowerCase()).filter(Boolean);
+function topicList(co){const m={};DECK().filter(c=>!co||co==='all'||c.course===co).forEach(c=>new Set(topicsOf(c)).forEach(t=>m[t]=(m[t]||0)+1));return Object.entries(m).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]))}
 function passes(c,f){if(f.ids)return f.ids.includes(c.id);
+ {const tg=topicsOf(c),ti=inc(f.topic||{}),te=exc(f.topic||{});if(ti.length&&!ti.some(x=>tg.includes(x)))return false;if(te.some(x=>tg.includes(x)))return false}
  if(f.course!=='all'&&c.course!==f.course)return false;
  const t=(m,v)=>!(inc(m).length&&!inc(m).includes(String(v)))&&!exc(m).includes(String(v));
  return t(f.ch,c.ch)&&t(f.tag,c.tag)&&t(f.rate,cs(c.id).r)&&(!f.star||cs(c.id).star)}
@@ -127,7 +130,7 @@ function matchGroup(c,test){const g=DECK().filter(x=>x.course===c.course&&x.term
 /* ===== rotation ===== */
 window.R={active:false};
 function rotStart(){const r=SET().rot,cs_=courses().filter(c=>r.on[c]!==false);if(!cs_.length)return toast('Pick at least one course');
- const q={};cs_.forEach(c=>q[c]=buildQueue({...F,course:c,ch:{},tag:{},ids:null,star:0,rate:SET().defFilter==='unrated'?{0:1}:{},order:r.order[c]||'source'}));
+ const q={};cs_.forEach(c=>q[c]=buildQueue({...F,course:c,ch:{},tag:{},topic:{},ids:null,star:0,rate:SET().defFilter==='unrated'?{0:1}:{},order:r.order[c]||'source'}));
  Object.assign(R,{active:true,courses:cs_,q,cur:null,xpTurn:0,xpTot:0,per:{},paused:false,t0:Date.now(),turns:0,seq:0,done:{}});rotNext(true);play('start')}
 const turnXP=c=>+(SET().rot.xp[c]||30);
 function rotNext(first){const r=SET().rot;let cand=R.courses.filter(c=>R.q[c].length);

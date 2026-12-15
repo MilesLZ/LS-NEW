@@ -15,6 +15,7 @@ A bank is a **JSON array of card objects** (preferred) or a CSV with the same co
 | `a` | yes* | Canonical answer (the source's wording). *May be omitted only for cloze (derived), steps/order (derived), numeric (`num`). |
 | `plain` | **yes** | "In plain English": longer, clearer restatement. Keep every fact and number, expand abbreviations, explain every symbol, walk through calculations step by step. Original `a` is never replaced. |
 | `opts` + `ans` | for `quiz` | `opts`: array of 4 strings (the real A–D options in source order); `ans`: 0-based index of the correct one. `a` = the correct option plus a one-line reason. |
+| `tags` | no | Array of free-form topic labels, e.g. `["valuation","dcf","terminal-value"]` (CSV: `valuation|dcf|terminal-value`). Trimmed and lower-cased on import; duplicates removed. Learners filter on them in Cards and study a tag from Home → Topics. Use short, consistent, hyphenated names reused across cards (2–5 per card); don't use them for the chapter or card type (`tag` is the card type, `tags` is topics). Omit rather than `[]`. |
 | `steps` | for `sequence` | Array of steps in correct order (≥ 3). |
 | `num`, `tol`, `unit` | for `numeric` | `num` number; `tol` absolute (`"0.5"`) or relative (`"2%"`, default `1%`); `unit` text. Put the worked solution in `a`/`plain`. |
 

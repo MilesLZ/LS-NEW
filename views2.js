@@ -15,10 +15,12 @@ VIEWS.home=el=>{const D=DECK(),un=D.filter(c=>!cs(c.id).r).length,weak=D.filter(
   <div class="card tile" onclick="drill(DECK().filter(c=>cs(c.id).r&&cs(c.id).r<=2).map(c=>c.id),'Shaky')"><span class="ic">🧩</span><b>${weak} shaky</b><span class="mu sm">Rated 1–2</span></div>
   <div class="card tile" onclick="drill(DECK().filter(c=>cs(c.id).r&&cs(c.id).due<Date.now()).map(c=>c.id),'Due')"><span class="ic">⏰</span><b>${due} due</b><span class="mu sm">Ready to review</span></div>
   <div class="card tile" onclick="nav('rotations')"><span class="ic">⟳</span><b>Rotation</b><span class="mu sm">Interleave courses</span></div></div>
+ ${topicList('all').length?`<h2 class="mt2">Topics</h2><div class="chips mt">${topicList('all').slice(0,24).map(([t,n])=>{const cc=D.filter(c=>topicsOf(c).includes(t)),m=Math.round(cc.reduce((s,c)=>s+(cs(c.id).r||0),0)/(cc.length*5)*100);return `<button class="chip" data-tp="${esc(t)}">#${esc(t)} · ${n} · ${m}%</button>`}).join('')}</div>`:''}
  <h2 class="mt2">Chapters</h2><div class="grid g2 mt">${courses().flatMap(co=>chapters(co).map(ch=>{const cc=D.filter(c=>c.course===co&&c.ch===ch),m=cc.reduce((s,c)=>s+(cs(c.id).r||0),0)/(cc.length*5),k=co+'|'+ch;
   return `<div class="card"><div class="row sb"><b>${esc(ch)}</b>${DB.cp[k]?'<span class="pill">✅ checkpoint</span>':''}</div><div class="mu sm">${esc(co)} · ${cc.length} cards</div><div class="mt">${bar(m)}</div><div class="row mt"><button class="btn sm pri" data-s="${esc(co)}|${esc(ch)}">Study</button><button class="btn sm" data-cp="${esc(k)}">Checkpoint</button></div></div>`})).join('')}</div>`;
  $('#exd').onchange=e=>setSet(s=>s.exam=e.target.value);
  el.onclick=e=>{const b=e.target.closest('[data-s]');if(b){const[co,ch]=b.dataset.s.split('|');resetFilter();F.course=co;F.ch={[ch]:1};F.rate={};FS.queue=[];FS.card=null;nav('cards');return}
+  const tp=e.target.closest('[data-tp]');if(tp){resetFilter();F.topic={[tp.dataset.tp]:1};F.rate={};FS.queue=[];FS.card=null;nav('cards');return}
   const c=e.target.closest('[data-cp]');if(c)startRun('checkpoint',c.dataset.cp)}};
 
 /* ===== Practice + runner ===== */
