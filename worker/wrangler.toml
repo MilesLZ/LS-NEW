@@ -1,0 +1,6 @@
+name = "ls-sync"
+main = "worker.js"
+compatibility_date = "2024-09-01"
+[[kv_namespaces]]
+binding = "LS_KV"
+id = "REPLACE_WITH_KV_ID"   # npx wrangler kv namespace create LS_KV
