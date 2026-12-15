@@ -8,3 +8,18 @@
 
 Note: course strings changed from `Valuation` to `Technicals` (domain `Valuation`); ids unchanged. Planned courses: `Technicals` and `Behaviorals`. Topic `tags` added to all 607 cards (keyword-derived, 2–5 each).
 | Technicals / Valuation | banks/valuation-part4.json | 16 Mauboussin "Common errors in DCF models" (2006); 17 McKinsey DCF Valuation Model 2020 user guide (PPTX) | 47 | VAL-17-016 | Dedup: skipped ERP-nonstationarity (already ch15), generic "beta/sensitivity are unreliable" (ch13), "multiples are shorthand" (ch15) beyond new angles. McKinsey deck is a spreadsheet-model manual: only methodology cards written; layout/colour/column/printing instructions deliberately skipped. Slide images/embedded objects (OLE) not readable. |
+
+## Installment: Vault guides (interview prep) — all validated 0 errors / 0 warnings
+
+| Course | File | Source (id prefix) | Chapters | Cards | Notes / open questions |
+|---|---|---|---|---|---|
+| Technicals | banks/tech-vault-technical.json | Vault Guide to Technical Interviews = "Advanced Finance & Quantitative Interviews", 2002 (TQ) | 0 Intro, 1 Bond Fundamentals, 2 Statistics, 3 Derivatives, 4 Fixed Income, 5 Equity Markets, 6 Currency & Commodity Markets, 7 Risk Management, 8 Glossary | 609 | Source TOC has no chapter numbers: numbered in TOC order. Many source arithmetic errors flagged in `note`. |
+| Technicals | banks/tech-vault-finint.json | Vault Guide to Finance Interviews (FI) | 2 Fin. Services … 12 Appendix | 402 | Chapter numbers shifted +1 on the second half so Equities is ch 5 throughout. 3 exact-duplicate glossary cards dropped. |
+| Technicals | banks/tech-vault-hfpe.json | Vault Guide to Hedge Fund & PE Interviews (HP) | 3–12 | 396 | Intro numbered 0. Paper-LBO example has source inconsistencies (noted). |
+| Technicals | banks/tech-vault-career.json | Vault Career Guide to Investment Banking 2008 (CG) | 1–12 | 190 | Dated (2008) firm/pay facts flagged. 1 duplicate glossary card dropped. |
+| Behaviorals | banks/beh-vault-finint.json | FI | 1–11 | 105 | |
+| Behaviorals | banks/beh-vault-hfpe.json | HP | 0–11 | 69 | |
+| Behaviorals | banks/beh-vault-career.json | CG | 1–12 | 137 | |
+| Behaviorals | banks/beh-vault-technical.json | TQ | 0 | 2 | |
+
+Not yet processed from the packet: Rosenbaum & Pearl (s01), Valuation.pdf (s02, 892 pp.), The Most Important Thing (s07), Margin of Safety (s08), Quality Investing (s09). 13 near-duplicate question pairs across Vault guides were kept (different answers/wording), e.g. CG-04-014/HP-05-015 (LIBOR), FI-06-536/HP-05-033/TQ-01-029 (bond price vs yield).
