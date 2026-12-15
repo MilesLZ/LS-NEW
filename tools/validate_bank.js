@@ -21,7 +21,7 @@ for(const f of process.argv.slice(2)){let L;try{L=JSON.parse(fs.readFileSync(f,'
   if(c.tag==='numeric'&&(c.num===undefined||isNaN(+c.num)))e('numeric needs num');
   if(c.tag==='diagram'&&!hid)e('diagram tag needs a fig block with "?labels" in q');
   for(const k of ['q','a','plain'])for(const t of [c[k]||'']){const d=(t.replace(/\\\$/g,'').match(/\$/g)||[]).length;if(d%2)e(`odd number of $ in ${k} (unbalanced maths or unescaped dollar)`);
-   if(/\b[a-z]\^\d|sqrt\(|\bpi\b(?!\w)/.test(t.replace(/```fig[\s\S]*?```/g,'').replace(/\$[^$]*\$/g,'')))wn(`${k}: maths looks unformatted (use LaTeX)`);
+   if(/\b[a-z]\^\d|sqrt\(|\bpi\b(?!\w)/.test(t.replace(/```fig[\s\S]*?```/g,'').replace(/\$\$[\s\S]*?\$\$/g,'').replace(/\$[^$]*\$/g,'')))wn(`${k}: maths looks unformatted (use LaTeX)`);
    const fences=(t.match(/```/g)||[]).length;if(fences%2)e(`unclosed code fence in ${k}`)}
   if(/(\bthe above\b|\bfigure \d|\bpage \d)/i.test(q))wn('q refers to external context');
   if(c.steps&&!Array.isArray(c.steps))e('steps must be an array')});
