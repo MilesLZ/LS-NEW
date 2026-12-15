@@ -34,3 +34,14 @@ Not yet processed from the packet: Rosenbaum & Pearl (s01), Valuation.pdf (s02, 
 | banks/tech-quality-investing.json | Cunningham/Eide/Hargreaves, Quality Investing (QI) | 1–5 (sections folded into chapters) | 320 | AKO appendix skipped. |
 
 Not processed: Valuation.pdf (892 pp., overlaps the Damodaran/McKinsey/Mauboussin banks; awaiting user decision). Source PDFs (47 page-range files from the user's four ZIPs) verified readable but not used yet; they are not in the repo.
+
+## Installment: Valuation textbook (Koller/Goedhart/Wessels, "Valuation: Measuring and Managing the Value of Companies", 6th ed. — identified from the cover/TOC of Valuation.pdf) — all Technicals, validated 0 errors / 0 warnings
+
+| File | Chapters | Cards |
+|---|---|---|
+| banks/tech-koller-valuation-part1.json | 1–11 (Foundations of value; frameworks; reorganizing statements; analyzing & forecasting performance) | 546 |
+| banks/tech-koller-valuation-part2.json | 12–20 (continuing value; cost of capital; EV→value per share; analyzing results; multiples; valuation by parts; taxes; nonoperating items; leases & pensions) | 413 |
+| banks/tech-koller-valuation-part3.json | 21–30 (alternative ROIC measures; inflation; cross-border; Heineken case; portfolio strategy; performance management; M&A; divestitures; capital structure; investor communications) | 545 |
+| banks/tech-koller-valuation-part4.json | 31–41 (emerging markets; high-growth; cyclicals; banks; flexibility/real options; Appendices A–F numbered 36–41) | 294 |
+
+Id prefix KV-<chapter>-<seq>. Review Questions skipped (no answers in source). Garbled exhibits: only prose-stated figures used; source rounding/arithmetic discrepancies carried as `note`s. No source PDFs are committed (uploaded ZIPs extracted to scratch only).
