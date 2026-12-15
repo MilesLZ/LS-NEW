@@ -21,11 +21,11 @@ const ICON={
 const ico=n=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICON[n]}</svg>`;
 
 /* ===== store ===== */
-const TYPES={flash:'Flashcard',written:'Written answer',mc:'Multiple choice',tf:'True / False',match:'Match'};
-const TAGS=['definition','formula','procedure','problem','concept','exam','quiz'];
+const TYPES={flash:'Flashcard',written:'Written answer',mc:'Multiple choice',tf:'True / False',match:'Match',cloze:'Fill in the blank',order:'Order the steps',num:'Numeric answer',label:'Label the diagram'};
+const TAGS=['definition','formula','procedure','problem','concept','exam','quiz','cloze','sequence','numeric','diagram'];
 const DEF={theme:'dark',accent:'#7c5cff',accent2:'#00e0c6',fs:100,cw:640,goal:100,session:20,retention:90,auto:true,defFilter:'unrated',
- types:{flash:1,written:1,mc:1,tf:1,match:1},
- tagType:{quiz:'mc',definition:'written',formula:'written',procedure:'written',problem:'written',concept:'flash',exam:'flash'},
+ types:{flash:1,written:1,mc:1,tf:1,match:1,cloze:1,order:1,num:1,label:1},
+ tagType:{quiz:'mc',definition:'written',formula:'written',procedure:'written',problem:'written',concept:'flash',exam:'flash',cloze:'cloze',sequence:'order',numeric:'num',diagram:'label'},
  snd:{master:true,vol:.5,ev:{},vib:true},exam:'',token:'',syncUrl:location.protocol.startsWith('http')&&location.hostname!=='localhost'?location.origin:'https://ls-sync.m-mendelson-delage.workers.dev',
  rot:{mode:'turn',stop:'manual',stopVal:30,on:{},xp:{},w:{},order:{},skip:true}};
 const merge=(d,s)=>{const o=Array.isArray(d)?[...d]:{...d};for(const k in s||{})o[k]=(d&&typeof d[k]==='object'&&!Array.isArray(d[k])&&s[k]&&typeof s[k]==='object')?merge(d[k],s[k]):s[k];return o};
@@ -109,16 +109,20 @@ function passes(c,f){if(f.ids)return f.ids.includes(c.id);
  return t(f.ch,c.ch)&&t(f.tag,c.tag)&&t(f.rate,cs(c.id).r)&&(!f.star||cs(c.id).star)}
 function buildQueue(f=F){let q=DECK().filter(c=>passes(c,f));
  if(f.order==='shuffle')q=shuffle(q);else if(f.order==='due')q.sort((a,b)=>cs(a.id).due-cs(b.id).due);return q}
+const getA=c=>c.a||(c.steps&&c.steps.length?c.steps.map((s,i)=>(i+1)+'. '+s).join('\n'):hasCloze(c.q)?c.q.replace(clozeRe,'**$1**'):c.num!==undefined&&c.num!==''?c.num+(c.unit?' '+c.unit:''):'');
+const isCloze=c=>hasCloze(c.q),isOrder=c=>c.steps&&c.steps.length>1,isNum=c=>c.num!==undefined&&c.num!==''&&!isNaN(+c.num),isLabel=c=>figLabels(c.q).length>0;
 function typeFor(c){const S=SET(),on=Object.keys(TYPES).filter(t=>S.types[t]);if(!on.length)return'flash';
- const ok=t=>t==='flash'||t==='written'||(t==='mc'&&mcOpts(c))||(t==='tf'&&c.tag!=='exam')||(t==='match'&&matchGroup(c,true));
+ const ok=t=>t==='flash'||t==='written'||(t==='mc'&&mcOpts(c))||(t==='tf'&&c.tag!=='exam'&&getA(c)&&!isCloze(c)&&!isOrder(c)&&!isNum(c))||(t==='match'&&matchGroup(c,true))||(t==='cloze'&&isCloze(c))||(t==='order'&&isOrder(c))||(t==='num'&&isNum(c))||(t==='label'&&isLabel(c));
+ const struct=isCloze(c)?'cloze':isOrder(c)?'order':isNum(c)?'num':isLabel(c)?'label':null;
+ if(struct&&on.includes(struct))return struct;
  const def=S.tagType[c.tag]||'flash';
  if(on.includes(def)&&ok(def))return def;
  const pri=['written','flash','mc','tf','match'];return pri.find(t=>on.includes(t)&&ok(t))||'flash'}
 function mcOpts(c,n=4){if(c.opts)return{opts:c.opts,ans:c.ans};
  const pool=[...new Set(DECK().filter(x=>x.ch===c.ch&&x.course===c.course&&x.term&&x.id!==c.id).map(x=>x.term))];
- if(!c.term||pool.length<2)return null;const o=shuffle([c.term,...shuffle(pool).slice(0,n-1)]);return{opts:o,ans:o.indexOf(c.term),prompt:c.a}}
-function matchGroup(c,test){const g=DECK().filter(x=>x.course===c.course&&x.term&&x.id!==c.id&&x.tag!=='quiz'&&x.tag!=='exam'&&x.a.length<150);
- if(!c.term||c.tag==='quiz'||c.tag==='exam'||c.a.length>=150||g.length<2)return null;if(test)return true;return[c,...shuffle(g.filter(x=>x.ch===c.ch)).concat(shuffle(g)).filter((x,i,a)=>a.indexOf(x)===i).slice(0,rnd([2,3,4]))]}
+ if(!c.term||pool.length<2)return null;const o=shuffle([c.term,...shuffle(pool).slice(0,n-1)]);return{opts:o,ans:o.indexOf(c.term),prompt:getA(c)}}
+function matchGroup(c,test){const g=DECK().filter(x=>x.course===c.course&&x.term&&x.id!==c.id&&x.tag!=='quiz'&&x.tag!=='exam'&&getA(x).length<150&&!isCloze(x)&&!isOrder(x));
+ if(!c.term||c.tag==='quiz'||c.tag==='exam'||getA(c).length>=150||isCloze(c)||isOrder(c)||g.length<2)return null;if(test)return true;return[c,...shuffle(g.filter(x=>x.ch===c.ch)).concat(shuffle(g)).filter((x,i,a)=>a.indexOf(x)===i).slice(0,rnd([2,3,4]))]}
 
 /* ===== rotation ===== */
 window.R={active:false};

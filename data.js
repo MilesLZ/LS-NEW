@@ -109,5 +109,24 @@ window.LS_DATA = (function(){
     'In the mitochondrial matrix.',
     'Glycolysis is in the cytosol, the Krebs cycle is in the matrix, and the electron transport chain is on the inner membrane (cristae).',
     ['Cytosol','Mitochondrial matrix','Inner membrane','Nucleus'],1);
+  // ---- Showcase: maths, diagrams, and every special card type ----
+  const M='Showcase (maths & diagrams)';
+  const add2=(o)=>C.push(Object.assign({domain:'',term:'',plain:'',a:''},o,{course:M,id:'show-'+(C.length+1)}));
+  add2({ch:'1 · Maths',tag:'formula',term:'Quadratic formula',q:'State the quadratic formula for $ax^2+bx+c=0$.',
+    a:'$$x=\\frac{-b\\pm\\sqrt{b^2-4ac}}{2a}$$',plain:'Plug the three coefficients in. The part under the root, $b^2-4ac$ (the *discriminant*), tells you how many real roots there are: positive → two, zero → one, negative → none.'});
+  add2({ch:'1 · Maths',tag:'formula',term:'Normal density',q:'Write the density of $X\\sim N(\\mu,\\sigma^2)$.',
+    a:'$$f(x)=\\frac{1}{\\sigma\\sqrt{2\\pi}}\\,e^{-\\frac{(x-\\mu)^2}{2\\sigma^2}}$$',plain:'A bell curve centred at the mean $\\mu$; $\\sigma$ controls how wide it is.'});
+  add2({ch:'1 · Maths',tag:'cloze',q:'The derivative of $\\sin x$ is {{$\\cos x$}} and the derivative of $e^{x}$ is {{$e^{x}$}}.',plain:'These are the two derivatives worth knowing cold.'});
+  add2({ch:'1 · Maths',tag:'numeric',q:'Evaluate $\\int_0^{2} 3x^2\\,dx$.',num:8,tol:'0.01',a:'$\\left[x^3\\right]_0^2 = 8$',plain:'Integrate $3x^2$ to get $x^3$, then evaluate at 2 and subtract the value at 0: $8-0=8$.'});
+  add2({ch:'1 · Maths',tag:'numeric',q:'A fair die is rolled twice. Probability of two sixes? (decimal or fraction)',num:0.027778,tol:'1%',a:'$\\frac16\\cdot\\frac16=\\frac1{36}\\approx0.0278$'});
+  add2({ch:'2 · Diagrams',tag:'diagram',q:'Label the parts of the graph of $y=x^2$.\n```fig\nfig 360x240 x=-3..3 y=-1..9 grid axes xlabel="x" ylabel="y"\nplot y=x^2 from -3 to 3 "?parabola" at=(2.2,6.5)\npoint V (0,0) "?vertex"\npoint P (2,4) "?point on the curve"\narrow (0,6)->(0,0.4) "?axis of symmetry" dashed at=(-1.3,4.8)\n```',
+    a:'1 = parabola, 2 = vertex, 3 = point on the curve, 4 = axis of symmetry',plain:'The vertex is the turning point; the dashed line through it is the axis of symmetry.'});
+  add2({ch:'2 · Diagrams',tag:'diagram',q:'Name each part of this right triangle.\n```fig\nfig 320x220 x=-1..6 y=-1..4\npoly (0,0)(5,0)(5,3) "?right triangle" at=(3.4,0.9)\nline (0,0)-(5,0) "?adjacent" at=(2.5,-0.4)\nline (5,0)-(5,3) "?opposite" at=(5.6,1.5)\nline (0,0)-(5,3) "?hypotenuse" at=(2,2.2)\nangle (0,0) r=.8 from=0 to=31 "?θ" at=(1.2,0.3)\n```',
+    a:'Hypotenuse is opposite the right angle; opposite/adjacent are relative to θ.',plain:'$\\sin\\theta=\\frac{\\text{opposite}}{\\text{hypotenuse}}$, $\\cos\\theta=\\frac{\\text{adjacent}}{\\text{hypotenuse}}$, $\\tan\\theta=\\frac{\\text{opposite}}{\\text{adjacent}}$.'});
+  add2({ch:'2 · Diagrams',tag:'definition',term:'Vector addition',q:'How do two vectors add graphically?\n```fig\nfig 320x200 x=-1..6 y=-1..4\narrow (0,0)->(3,1) "a" color=#7c5cff\narrow (3,1)->(5,3) "b" color=#00b8a6\narrow (0,0)->(5,3) "a + b" thick\n```',
+    a:'Place the tail of **b** at the head of **a**; the sum runs from the tail of **a** to the head of **b** (tip-to-tail).'});
+  add2({ch:'3 · Procedures',tag:'sequence',term:'Solving a linear equation',q:'Put the steps for solving $3x+5=20$ in order.',steps:['Subtract 5 from both sides: $3x=15$','Divide both sides by 3: $x=5$','Check: $3(5)+5=20$ ✓'],plain:'Undo the addition first, then the multiplication, then verify.'});
+  add2({ch:'3 · Procedures',tag:'sequence',term:'Scientific method',q:'Order the steps of a controlled experiment.',steps:['Ask a question','Form a testable hypothesis','Run the experiment, changing one variable','Collect and analyse data','Draw a conclusion']});
+  add2({ch:'3 · Procedures',tag:'definition',term:'Comparison table',q:'Compare mean, median and mode.',a:'| Measure | Best for | Outlier-resistant? |\n|---|---|---|\n| Mean | symmetric data | no |\n| Median | skewed data | **yes** |\n| Mode | categories | yes |',plain:'Use the median when a few extreme values would drag the mean around.'});
   return C;
 })();

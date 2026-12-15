@@ -4,7 +4,7 @@ const CORS={'access-control-allow-origin':'*','access-control-allow-headers':'au
 const J=(o,s=200)=>new Response(JSON.stringify(o),{status:s,headers:{...CORS,'content-type':'application/json'}});
 import {ASSETS} from './assets.js';
 export default{async fetch(req,env){
- if(req.method==='GET'&&!req.headers.get('authorization')){const p=new URL(req.url).pathname.replace(/^\//,'')||'index.html';const a=ASSETS[p];if(!a)return new Response('Not found',{status:404});return new Response(a.b,{headers:{'content-type':a.t,'cache-control':'no-cache'}})}
+ if(req.method==='GET'&&!req.headers.get('authorization')){const p=new URL(req.url).pathname.replace(/^\//,'')||'index.html';const a=ASSETS[p];if(!a)return new Response('Not found',{status:404});const body=a.x?Uint8Array.from(atob(a.b),c=>c.charCodeAt(0)):a.b;return new Response(body,{headers:{'content-type':a.t,'cache-control':a.x?'public, max-age=31536000, immutable':'no-cache'}})}
  if(req.method==='OPTIONS')return new Response(null,{headers:CORS});
  const tok=(req.headers.get('authorization')||'').replace(/^Bearer /,'');
  if(tok.length<8)return J({error:'token too short (min 8 chars)'},401);
