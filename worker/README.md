@@ -6,3 +6,5 @@
 Progress (ratings, stars, answers, XP, days) merges per card by last-change time; card banks merge by id
 (newer edit wins, deletions propagate); settings follow the most recently changed device.
 Serving the app from the same Worker (static assets) is also fine; the URL may then be left as the origin.
+
+Deployed: https://ls-sync.m-mendelson-delage.workers.dev (already the app's default Sync URL).
