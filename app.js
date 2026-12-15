@@ -26,7 +26,7 @@ const TAGS=['definition','formula','procedure','problem','concept','exam','quiz'
 const DEF={theme:'dark',accent:'#7c5cff',accent2:'#00e0c6',fs:100,cw:640,goal:100,session:20,retention:90,auto:true,defFilter:'unrated',
  types:{flash:1,written:1,mc:1,tf:1,match:1},
  tagType:{quiz:'mc',definition:'written',formula:'written',procedure:'written',problem:'written',concept:'flash',exam:'flash'},
- snd:{master:true,vol:.5,ev:{},vib:true},exam:'',token:'',syncUrl:'https://ls-sync.m-mendelson-delage.workers.dev',
+ snd:{master:true,vol:.5,ev:{},vib:true},exam:'',token:'',syncUrl:location.protocol.startsWith('http')&&location.hostname!=='localhost'?location.origin:'https://ls-sync.m-mendelson-delage.workers.dev',
  rot:{mode:'turn',stop:'manual',stopVal:30,on:{},xp:{},w:{},order:{},skip:true}};
 const merge=(d,s)=>{const o=Array.isArray(d)?[...d]:{...d};for(const k in s||{})o[k]=(d&&typeof d[k]==='object'&&!Array.isArray(d[k])&&s[k]&&typeof s[k]==='object')?merge(d[k],s[k]):s[k];return o};
 let DB=(()=>{try{const x=JSON.parse(localStorage.getItem('ls2')||'null')||{};return{cards:x.cards||{},log:x.log||[],days:x.days||{},xp:x.xp||0,custom:x.custom||[],cp:x.cp||{},deleted:x.deleted||{},setT:x.setT||0,mix:x.mix||{},ach:x.ach||{},set:merge(DEF,x.set),t:x.t||0}}catch(e){return{cards:{},log:[],days:{},xp:0,custom:[],cp:{},deleted:{},setT:0,mix:{},ach:{},set:structuredClone(DEF),t:0}}})();
