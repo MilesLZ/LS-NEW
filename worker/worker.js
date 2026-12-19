@@ -10,7 +10,7 @@ export default{async fetch(req,env){
  if(tok.length<8)return J({error:'token too short (min 8 chars)'},401);
  const key='u:'+tok; const cur=JSON.parse(await env.LS_KV.get(key)||'null')||{cards:{},log:[],custom:[],deleted:{},set:{},days:{},mix:{},cp:{},xp:0};
  if(req.method==='GET')return J(cur);
- if(req.method==='PUT'){const inc=await req.json();const m=merge(cur,inc);await env.LS_KV.put(key,JSON.stringify(m));return J(m)}
+ if(req.method==='PUT'){const inc=await req.json();const m=merge(cur,inc);const out=JSON.stringify(m);if(out!==JSON.stringify(cur))await env.LS_KV.put(key,out);return new Response(out,{headers:{...CORS,'content-type':'application/json'}})}
  return J({error:'method'},405)}};
 // Merge is shared in spirit with the client (app side: mergeState in sync.js).
 function merge(a,b){const o={cards:{...a.cards},days:{},mix:{},cp:{...a.cp,...b.cp},deleted:{...a.deleted,...b.deleted}};

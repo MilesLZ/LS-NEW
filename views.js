@@ -11,7 +11,7 @@ function shell(){const on=r=>ROUTE===r||(r==='more'&&MORE.some(m=>m[0]===ROUTE))
 function topbar(){const lv=levelOf(DB.xp),t=today();
  return `<div class="top"><span class="pill fire">🔥 ${streak()}</span><span class="pill xp">⚡ ${t.xp}/${SET().goal}</span><span class="pill lv">Lv ${lv}</span><span class="pill sync" id="syncpill" onclick="${SET().token?'syncNow()':"location.hash='#/sync'"}"></span></div>`}
 function go(){const h=location.hash.replace(/^#\/?/,'').split('/');ROUTE=h[0]||'home';ARG=h[1]||'';shell();applyTheme();
- const v=VIEWS[ROUTE]||VIEWS.home;const m=$('#main');m.innerHTML=topbar()+'<div id="view"></div>';v($('#view'));paintSync();scrollTo(0,0)}
+ const v=VIEWS[ROUTE]||VIEWS.home;const m=$('#main');m.innerHTML=topbar()+(STORE_ERR?`<div id="storewarn" class="card" style="border-color:var(--bad);margin-bottom:14px"><b>⚠️ This browser isn’t letting LS save.</b><div class="mu sm">${esc(STORE_ERR.replace(/\.$/,""))}. Your progress and settings won’t survive closing the page. Open LS in a normal (not Private) Safari tab, or add it to the Home Screen, and check Settings → Safari → Block All Cookies is off.</div></div>`:'')+'<div id="view"></div>';v($('#view'));paintSync();scrollTo(0,0)}
 addEventListener('hashchange',go);
 const nav=r=>{location.hash='#/'+r};
 function drill(ids,label){FS.queue=[];FS.card=null;F.ids=ids;F.rate={};F.course='all';F.ch={};F.tag={};F.order='source';R.active=false;FS.label=label||'Drill';nav('cards');if(location.hash==='#/cards')go()}

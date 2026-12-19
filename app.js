@@ -30,7 +30,10 @@ const DEF={theme:'dark',accent:'#7c5cff',accent2:'#00e0c6',fs:100,cw:640,goal:10
  rot:{mode:'turn',stop:'manual',stopVal:30,on:{},xp:{},w:{},order:{},skip:true}};
 const merge=(d,s)=>{const o=Array.isArray(d)?[...d]:{...d};for(const k in s||{})o[k]=(d&&typeof d[k]==='object'&&!Array.isArray(d[k])&&s[k]&&typeof s[k]==='object')?merge(d[k],s[k]):s[k];return o};
 let DB=(()=>{try{const x=JSON.parse(localStorage.getItem('ls2')||'null')||{};return{cards:x.cards||{},log:x.log||[],days:x.days||{},xp:x.xp||0,custom:x.custom||[],cp:x.cp||{},deleted:x.deleted||{},setT:x.setT||0,mix:x.mix||{},ach:x.ach||{},set:merge(DEF,x.set),t:x.t||0}}catch(e){return{cards:{},log:[],days:{},xp:0,custom:[],cp:{},deleted:{},setT:0,mix:{},ach:{},set:structuredClone(DEF),t:0}}})();
-let saveT;const save=()=>{DB.t=Date.now();;clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem('ls2',JSON.stringify(DB))}catch(e){}},150);syncSoon()};
+let STORE_ERR='';const probe=()=>{try{localStorage.setItem('ls_probe','1');localStorage.removeItem('ls_probe');return''}catch(e){return e.message||'storage blocked'}};
+STORE_ERR=probe();
+function persist(){try{localStorage.setItem('ls2',JSON.stringify(DB));if(STORE_ERR){STORE_ERR='';const b=$('#storewarn');b&&b.remove()}return true}catch(e){const first=!STORE_ERR;STORE_ERR=e.message||'storage blocked';if(first&&window.toast)toast('Can’t save on this device: '+STORE_ERR,4000);return false}}
+let saveT;const save=()=>{DB.t=Date.now();clearTimeout(saveT);saveT=setTimeout(persist,150);syncSoon()};
 const SET=()=>DB.set;
 const DECK=()=>{const o=new Set(DB.custom.map(c=>c.id));return window.LS_DATA.filter(c=>!o.has(c.id)).concat(DB.custom)};
 const byId=id=>DECK().find(c=>c.id===id);
@@ -91,8 +94,8 @@ function answer(c,{rating,res,ans,mix,type}){
  const s=cs(c.id);rating=rating||({right:4,partial:2,wrong:1,blank:1})[res];
  res=res||(rating>=3?'right':rating===2?'partial':'blank');
  s.t=Date.now();s.r=rating;s.due=Date.now()+ivlFor(c,rating);s.n=rating>=4?s.n+1:0;
- DB.log.push({id:c.id,t:Date.now(),res,rating,type,ans:ans||'',mix:mix||''});
- if(DB.log.length>6000)DB.log.splice(0,500);
+ DB.log.push({id:c.id,t:Date.now(),res,rating,type,ans:String(ans||'').slice(0,300),mix:mix||''});
+ if(DB.log.length>4000)DB.log.splice(0,400);
  if(mix&&mix!==c.id){const k=[c.id,mix].sort().join('|');DB.mix[k]=(DB.mix[k]||0)+1}
  play('r'+rating);setTimeout(()=>play(res==='right'?'right':res==='wrong'?'wrong':'xp'),180);
  const xp=res==='right'?8+rating*2:6;setTimeout(()=>gainXP(xp),120);save();return xp}
