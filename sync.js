@@ -28,8 +28,8 @@ async function syncNow(quiet){const S=SET();if(!S.token||!S.syncUrl){if(!quiet)t
  catch(e){SYNC.state='err';SYNC.err=String(e.message||e);if(/quota/i.test(SYNC.err))SYNC.err='This browser blocked saving ('+SYNC.err+'). Private browsing or blocked site data? Open LS in a normal Safari tab or the installed app.';if(!quiet)toast('Sync failed: '+SYNC.err,3500);return false}
  finally{syncing=false;paintSync()}}
 const SYNC={state:'idle',at:0,err:''};
-function paintSync(){const e=$('#syncpill');if(!e)return;const S=SET();
- e.className='pill sync'+(SYNC.state==='ok'?' on':'');
- e.textContent=!S.token||!S.syncUrl?'Sync off · this device only':SYNC.state==='syncing'?'Syncing…':SYNC.state==='err'?'Sync error · tap to retry':'Synced '+(SYNC.at?new Date(SYNC.at).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}):'')}
+function paintSync(){const e=$('#syncpill');if(!e)return;const S=SET(),on=S.token&&S.syncUrl,d=$('.sdot',e);
+ const st=!on?'off':SYNC.state==='syncing'?'busy':SYNC.state==='err'?'err':SYNC.at?'ok':'idle';if(d)d.className='sdot '+st;
+ e.title=!on?'Sync off · this device only (tap to set up)':SYNC.state==='syncing'?'Syncing…':SYNC.state==='err'?'Sync error — tap to retry: '+SYNC.err:'Synced '+(SYNC.at?new Date(SYNC.at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):'')+' · daily XP ring'}
 setInterval(()=>syncNow(true),5*MIN);addEventListener('visibilitychange',()=>{if(document.hidden)syncNow(true)});
 addEventListener('pagehide',()=>syncNow(true));

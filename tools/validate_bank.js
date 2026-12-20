@@ -25,6 +25,9 @@ for(const f of process.argv.slice(2)){let L;try{L=JSON.parse(fs.readFileSync(f,'
    const fences=(t.match(/```/g)||[]).length;if(fences%2)e(`unclosed code fence in ${k}`)}
   if(/(\bthe above\b|\bfigure \d|\bpage \d)/i.test(q))wn('q refers to external context');
   if(c.steps&&!Array.isArray(c.steps))e('steps must be an array');
+  if(c.rubric!==undefined){if(!Array.isArray(c.rubric)||c.rubric.some(x=>typeof x!=='string'))e('rubric must be an array of strings');else if(!c.rubric.length)wn('empty rubric (omit the field)')}
+  if(c.difficulty!==undefined&&!/^(easy|medium|hard)$/i.test(String(c.difficulty)))wn('difficulty should be Easy, Medium or Hard');
+  if(c.ref!==undefined&&typeof c.ref!=='string')e('ref must be a string');
   if(c.tags!==undefined){if(!Array.isArray(c.tags))e('tags must be an array of strings');else{const seen=new Set();c.tags.forEach(t=>{if(typeof t!=='string')return e('tags must contain only strings');const k=t.trim().toLowerCase();if(!k)wn('empty tag');else if(seen.has(k))wn('duplicate tag "'+t+'"');seen.add(k)});if(c.tags.length===0)wn('tags is an empty array (omit the field instead)');if(c.tags.length>8)wn('more than 8 tags')}}});
  if(courses.size>1)W.push('file mixes courses: '+[...courses].join(' / '));
  E.forEach(x=>console.log('ERROR  '+x));W.forEach(x=>console.log('warn   '+x));console.log(`${f}: ${L.length} cards, ${E.length} errors, ${W.length} warnings`+(E.length?'':'  OK'));if(E.length)bad++}
