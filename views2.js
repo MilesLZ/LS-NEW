@@ -11,24 +11,25 @@ VIEWS.home=el=>{const D=DECK(),un=D.filter(c=>!cs(c.id).r).length,weak=D.filter(
   <div class="card stat"><span class="mu sm">Level ${lv}</span><b>${DB.xp} XP</b>${bar((DB.xp-a)/(b-a))}</div>
   <div class="card stat"><span class="mu sm">Exam</span><b>${days===null?'—':days>0?days+'d':'today'}</b><input type="date" id="exd" value="${S.exam||''}" style="padding:6px"></div></div>
  <h2 class="mt2">Today’s plan</h2><div class="grid g3 mt">
-  <div class="card tile" onclick="resetFilter();F.rate={0:1};FS.queue=[];FS.card=null;nav('cards')"><span class="ic">🆕</span><b>${un} unrated</b><span class="mu sm">Cover new ground first</span></div>
+  <div class="card tile" onclick="openCards({rate:{0:1}})"><span class="ic">🆕</span><b>${un} unrated</b><span class="mu sm">Cover new ground first</span></div>
   <div class="card tile" onclick="drill(DECK().filter(c=>cs(c.id).r&&cs(c.id).r<=2).map(c=>c.id),'Shaky')"><span class="ic">🧩</span><b>${weak} shaky</b><span class="mu sm">Rated 1–2</span></div>
   <div class="card tile" onclick="drill(DECK().filter(c=>cs(c.id).r&&cs(c.id).due<Date.now()).map(c=>c.id),'Due')"><span class="ic">⏰</span><b>${due} due</b><span class="mu sm">Ready to review</span></div>
   <div class="card tile" onclick="nav('rotations')"><span class="ic">⟳</span><b>Rotation</b><span class="mu sm">Interleave courses</span></div></div>
  ${topicList('all').length?`<h2 class="mt2">Topics</h2><div class="chips mt">${topicList('all').slice(0,24).map(([t,n])=>{const cc=D.filter(c=>topicsOf(c).includes(t)),m=Math.round(cc.reduce((s,c)=>s+(cs(c.id).r||0),0)/(cc.length*5)*100);return `<button class="chip" data-tp="${esc(t)}">#${esc(t)} · ${n} · ${m}%</button>`}).join('')}</div>`:''}
- <h2 class="mt2">Chapters</h2><div class="grid g2 mt">${courses().flatMap(co=>chapters(co).map(ch=>{const cc=D.filter(c=>c.course===co&&c.ch===ch),m=cc.reduce((s,c)=>s+(cs(c.id).r||0),0)/(cc.length*5),k=co+'|'+ch;
-  return `<div class="card"><div class="row sb"><b>${esc(ch)}</b>${DB.cp[k]?'<span class="pill">✅ checkpoint</span>':''}</div><div class="mu sm">${esc(co)} · ${cc.length} cards</div><div class="mt">${bar(m)}</div><div class="row mt"><button class="btn sm pri" data-s="${esc(co)}|${esc(ch)}">Study</button><button class="btn sm" data-cp="${esc(k)}">Checkpoint</button></div></div>`})).join('')}</div>`;
+ <h2 class="mt2">Courses</h2>${courses().map(co=>{const cc0=D.filter(c=>c.course===co),m0=cc0.reduce((s,c)=>s+(cs(c.id).r||0),0)/(cc0.length*5);return `<details class="g"><summary><span>${esc(co)} <span class="mu sm">· ${cc0.length} cards · ${Math.round(m0*100)}%</span></span></summary><div class="bd"><div class="row" style="margin-bottom:10px"><button class="btn sm pri" data-s="${esc(co)}|">Study all</button></div><div class="grid g2">${chapters(co).map(ch=>{const cc=cc0.filter(c=>c.ch===ch),m=cc.reduce((s,c)=>s+(cs(c.id).r||0),0)/(cc.length*5),k=co+'|'+ch;
+  return `<div class="card"><div class="row sb"><b>${esc(ch)}</b>${DB.cp[k]?'<span class="pill">✅</span>':''}</div><div class="mu sm">${cc.length} cards</div><div class="mt">${bar(m)}</div><div class="row mt"><button class="btn sm pri" data-s="${esc(k)}">Study</button><button class="btn sm" data-cp="${esc(k)}">Checkpoint</button></div></div>`}).join('')}</div></div></details>`}).join('')}`;
  $('#exd').onchange=e=>setSet(s=>s.exam=e.target.value);
- el.onclick=e=>{const b=e.target.closest('[data-s]');if(b){const[co,ch]=b.dataset.s.split('|');resetFilter();F.course=co;F.ch={[ch]:1};F.rate={};FS.queue=[];FS.card=null;nav('cards');return}
-  const tp=e.target.closest('[data-tp]');if(tp){resetFilter();F.topic={[tp.dataset.tp]:1};F.rate={};FS.queue=[];FS.card=null;nav('cards');return}
+ el.onclick=e=>{const b=e.target.closest('[data-s]');if(b){const[co,ch]=b.dataset.s.split('|');openCards(ch?{course:{[co]:1},ch:{[co+'|'+ch]:1}}:{course:{[co]:1}});return}
+  const tp=e.target.closest('[data-tp]');if(tp){openCards({topic:{[tp.dataset.tp]:1}});return}
   const c=e.target.closest('[data-cp]');if(c)startRun('checkpoint',c.dataset.cp)}};
 
 /* ===== Practice + runner ===== */
 const MODES=[['quiz','📝','Quiz','Multiple choice, weakest first'],['recall','⌨️','Recall','Type the term'],['lightning','⚡','Lightning','60-second true/false'],['matchup','🧲','Match-Up','Timed rounds'],['cram','🔥','Cram','Cards most likely to slip'],['replay','♻️','Mistake replay','Re-ask recent misses'],['mock','🎓','Mock exam','Timed, graded at the end'],['past','📄','Past papers','Quiz-style exam questions only'],['rot','⟳','Rotation','Several courses in turns']];
-VIEWS.practice=el=>{el.innerHTML=`<h1>Practice</h1><div class="row mt"><label class="mu sm">Course</label><select id="pco" style="width:auto"><option value="all">All</option>${courses().map(c=>`<option>${esc(c)}</option>`).join('')}</select></div><div class="grid g3 mt">${MODES.map(m=>`<div class="card tile" data-m="${m[0]}"><span class="ic">${m[1]}</span><b>${m[2]}</b><span class="mu sm">${m[3]}</span></div>`).join('')}</div>`;
+VIEWS.practice=el=>{el.innerHTML=`<h1>Practice</h1><div class="row mt"><label class="mu sm">Course</label><select id="pco" style="width:auto"><option value="all">All</option>${courses().map(c=>`<option>${esc(c)}</option>`).join('')}</select><label class="row sm mu" style="gap:6px"><input type="checkbox" id="psc" ${PSCOPE?'checked':''}> Only cards matching my Cards filters (${F.ids?F.ids.length:countMatch(F)})</label></div><div class="grid g3 mt">${MODES.map(m=>`<div class="card tile" data-m="${m[0]}"><span class="ic">${m[1]}</span><b>${m[2]}</b><span class="mu sm">${m[3]}</span></div>`).join('')}</div>`;
+ $('#psc').onchange=e=>PSCOPE=e.target.checked;
  el.onclick=e=>{const t=e.target.closest('[data-m]');if(!t)return;t.dataset.m==='rot'?nav('rotations'):startRun(t.dataset.m,$('#pco').value)}};
 let RUN=null;
-const pool=co=>DECK().filter(c=>co==='all'||!co||c.course===co);
+let PSCOPE=false;const pool=co=>(PSCOPE?buildQueue({...F,limit:0,order:'source'}):DECK()).filter(c=>co==='all'||!co||c.course===co);
 function mkItem(c,type){return{c,type,tf:type==='tf'?makeTF(c):null,mc:type==='mc'?mcOpts(c):null}}
 function startRun(mode,arg){const co=mode==='checkpoint'?arg.split('|')[0]:arg,P=pool(co);let items=[],secs=0,title=MODES.find(m=>m[0]===mode)?.[2]||'Checkpoint';
  const mcs=l=>l.filter(c=>mcOpts(c)).map(c=>mkItem(c,'mc'));

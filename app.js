@@ -1,5 +1,5 @@
 'use strict';
-const BUILD='2026-12-20b';
+const BUILD='2026-12-21a';
 /* ===== helpers ===== */
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -28,9 +28,11 @@ const DEF={theme:'dark',accent:'#7c5cff',accent2:'#00e0c6',fs:100,cw:640,goal:10
  types:{flash:1,written:1,mc:1,tf:1,match:1,cloze:1,order:1,num:1,label:1},
  tagType:{quiz:'mc',definition:'written',formula:'written',procedure:'written',problem:'written',concept:'flash',exam:'flash',cloze:'cloze',sequence:'order',numeric:'num',diagram:'label'},
  snd:{master:true,vol:.5,ev:{},vib:true},exam:'',token:'',syncUrl:location.protocol.startsWith('http')&&location.hostname!=='localhost'?location.origin:'https://ls-sync.m-mendelson-delage.workers.dev',
- rot:{mode:'turn',stop:'manual',stopVal:30,on:{},xp:{},w:{},order:{},skip:true}};
+ presets:[],cardMode:'study',lastF:null,
+ rot:{mode:'turn',stop:'manual',stopVal:30,skip:true,c:{}}};
 const merge=(d,s)=>{const o=Array.isArray(d)?[...d]:{...d};for(const k in s||{})o[k]=(d&&typeof d[k]==='object'&&!Array.isArray(d[k])&&s[k]&&typeof s[k]==='object')?merge(d[k],s[k]):s[k];return o};
-const normDB=x=>({cards:x.cards||{},log:x.log||[],days:x.days||{},xp:x.xp||0,custom:x.custom||[],cp:x.cp||{},deleted:x.deleted||{},setT:x.setT||0,mix:x.mix||{},ach:x.ach||{},set:merge(DEF,x.set),t:x.t||0});
+const pruneCards=m=>{for(const k in m){const s=m[k];if(!s.r&&!s.star&&!s.n)delete m[k]}return m};
+const normDB=x=>({cv:x.cv||((x.custom&&x.custom.length)?1:0),bv:x.bv||0,cvSent:x.cvSent||0,cards:pruneCards(x.cards||{}),log:x.log||[],days:x.days||{},xp:x.xp||0,custom:x.custom||[],cp:x.cp||{},deleted:x.deleted||{},setT:x.setT||0,mix:x.mix||{},ach:x.ach||{},set:merge(DEF,x.set),t:x.t||0});
 let DB=(()=>{try{return normDB(JSON.parse(localStorage.getItem('ls2')||'null')||{})}catch(e){return normDB({})}})();
 /* IndexedDB mirror: used when localStorage refuses writes (some iOS/Safari states) */
 const idb={open(){return this.p||(this.p=new Promise((res,rej)=>{try{const r=indexedDB.open('ls',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);r.onblocked=()=>rej(new Error('blocked'))}catch(e){rej(e)}}))},
@@ -38,19 +40,30 @@ const idb={open(){return this.p||(this.p=new Promise((res,rej)=>{try{const r=ind
  async set(k,v){const d=await this.open();return new Promise((res,rej)=>{const t=d.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=()=>res(true);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)})}};
 let STORE_ERR='';const probe=()=>{try{localStorage.setItem('ls_probe','1');localStorage.removeItem('ls_probe');return''}catch(e){return e.message||'storage blocked'}};
 STORE_ERR=probe();
-let LSERR='';
-async function persist(){const s=JSON.stringify(DB);let ls=true;
+let LSERR='',PCV=-1;
+async function persist(){const s=JSON.stringify({...DB,custom:[]});let ls=true;
  try{localStorage.setItem('ls2',s);LSERR=''}catch(e){ls=false;LSERR=e.message||'storage blocked'}
- let ix=true;try{await idb.set('ls2',s)}catch(e){ix=false;if(!ls)LSERR+=' / IndexedDB: '+(e.message||'failed')}
+ let ix=true;
+ try{await idb.set('ls2',s);if(PCV!==DB.cv){await idb.set('ls2b',JSON.stringify({cv:DB.cv,custom:DB.custom}));PCV=DB.cv}}
+ catch(e){ix=false;if(!ls)LSERR+=' / IndexedDB: '+(e.message||'failed')}
+ if(!ix&&PCV!==DB.cv){try{localStorage.setItem('ls2b',JSON.stringify({cv:DB.cv,custom:DB.custom}));PCV=DB.cv}catch(e){}}
  if(ls||ix){if(STORE_ERR){STORE_ERR='';const b=$('#storewarn');b&&b.remove()}return true}
  const first=!STORE_ERR;STORE_ERR=LSERR;if(first&&window.toast)toast('Can’t save on this device: '+STORE_ERR,4000);return false}
+async function loadBanks(){let raw;try{raw=await idb.get('ls2b')}catch(e){}if(!raw){try{raw=localStorage.getItem('ls2b')}catch(e){}}
+ if(raw){try{const b=JSON.parse(raw);if((b.cv||0)>=DB.cv||!DB.custom.length){DB.custom=b.custom||[];DB.cv=Math.max(DB.cv,b.cv||0)}PCV=DB.cv}catch(e){}}}
 let saveT;const save=()=>{DB.t=Date.now();clearTimeout(saveT);saveT=setTimeout(persist,150);syncSoon()};
 const SET=()=>DB.set;
-const DECK=()=>{const o=new Set(DB.custom.map(c=>c.id));return window.LS_DATA.filter(c=>!o.has(c.id)).concat(DB.custom)};
-const byId=id=>DECK().find(c=>c.id===id);
-const courses=()=>[...new Set(DECK().map(c=>c.course))];
-const cs=id=>DB.cards[id]||(DB.cards[id]={r:0,due:0,n:0,star:0});
-const chapters=co=>[...new Set(DECK().filter(c=>!co||co==='all'||c.course===co).map(c=>c.ch))];
+let _k='',_dk=[],_bid=new Map(),_memo={};
+function deck(){const k=DB.cv+'/'+window.LS_DATA.length+'/'+DB.custom.length;if(k!==_k){const o=new Set(DB.custom.map(c=>c.id));_dk=window.LS_DATA.filter(c=>!o.has(c.id)).concat(DB.custom);_bid=new Map(_dk.map(c=>[c.id,c]));_memo={};_k=k}return _dk}
+const DECK=deck,byId=id=>{deck();return _bid.get(id)};
+const memo=(n,f)=>{deck();return n in _memo?_memo[n]:(_memo[n]=f())};
+const courses=()=>memo('co',()=>[...new Set(deck().map(c=>c.course))]);
+const chapters=co=>memo('ch:'+(co||'all'),()=>[...new Set(deck().filter(c=>!co||co==='all'||c.course===co).map(c=>c.ch))]);
+const bankChanged=()=>{DB.cv++;save()};
+/* card state: reads never create entries (keeps storage and sync small); writes go through cw() */
+const EMPTY=Object.freeze({r:0,due:0,n:0,star:0,t:0});
+const cs=id=>DB.cards[id]||EMPTY;
+const cw=id=>DB.cards[id]||(DB.cards[id]={r:0,due:0,n:0,star:0});
 
 /* ===== sound ===== */
 const EV=[
@@ -94,38 +107,34 @@ function gainXP(n){const before=levelOf(DB.xp),sb=streak(),k=dayKey();
  if(levelOf(DB.xp)>before){play('level');confetti();toast('Level '+levelOf(DB.xp)+'!')}
  else if(tb<SET().goal&&day.xp>=SET().goal){play('streak');confetti(60);toast('Daily goal hit · streak '+streak()+' 🔥')}
  else if(MILES.includes(DB.days[k].n)){play('mile');toast(day.n+' cards today!')}
- if(window.R&&R.active){R.xpTurn+=n;R.xpTot+=n;const p=R.per[R.cur]||(R.per[R.cur]={xp:0,n:0});p.xp+=n;p.n++}}
+ if(window.R&&R.active){R.xpTurn+=n;R.xpTot+=n;R.nTurn=(R.nTurn||0)+1;R.nTot=(R.nTot||0)+1;const p=R.per[R.cur]||(R.per[R.cur]={xp:0,n:0});p.xp+=n;p.n++}}
 
 /* ===== answering ===== */
 const INT={1:10*MIN,2:DAY,3:3*DAY,4:7*DAY,5:16*DAY};
 const ivlFor=(c,r)=>{const s=cs(c.id);return INT[r]*(r>=4?1+Math.min(s.n,4)*.5:1)};
 const MSG={1:['Blank — now you know where the gap is.','Good catch. This one comes back soon.'],2:['Shaky — close.','Partly there. It will return tomorrow.'],3:['Okay — solid enough.','Getting there.'],4:['Solid!','Nice recall.'],5:['Easy! Locked in.','Flawless.']};
 /* res: right|partial|wrong|blank */
+let UNDO=null;
 function answer(c,{rating,res,ans,mix,type}){
- const s=cs(c.id);rating=rating||({right:4,partial:2,wrong:1,blank:1})[res];
+ const s=cw(c.id),prev={...s},had=!!DB.cards[c.id];rating=rating||({right:4,partial:2,wrong:1,blank:1})[res];
  res=res||(rating>=3?'right':rating===2?'partial':'blank');
  s.t=Date.now();s.r=rating;s.due=Date.now()+ivlFor(c,rating);s.n=rating>=4?s.n+1:0;
- DB.log.push({id:c.id,t:Date.now(),res,rating,type,ans:String(ans||'').slice(0,300),mix:mix||''});
+ const entry={id:c.id,t:Date.now(),res,rating,type,ans:String(ans||'').slice(0,300),mix:mix||''};DB.log.push(entry);
  if(DB.log.length>4000)DB.log.splice(0,400);
- if(mix&&mix!==c.id){const k=[c.id,mix].sort().join('|');DB.mix[k]=(DB.mix[k]||0)+1}
+ let mk='';if(mix&&mix!==c.id){mk=[c.id,mix].sort().join('|');DB.mix[mk]=(DB.mix[mk]||0)+1}
  play('r'+rating);setTimeout(()=>play(res==='right'?'right':res==='wrong'?'wrong':'xp'),180);
- const xp=res==='right'?8+rating*2:6;setTimeout(()=>gainXP(xp),120);save();return xp}
+ const xp=res==='right'?8+rating*2:6,u={id:c.id,prev,entry,mk,xp,applied:false,k:dayKey()};u.timer=setTimeout(()=>{gainXP(xp);u.applied=true},120);UNDO=u;save();return xp}
+function undoLast(){const u=UNDO;if(!u)return null;UNDO=null;clearTimeout(u.timer);
+ if(u.applied){DB.xp-=u.xp;const d=DB.days[u.k];if(d){d.xp=Math.max(0,d.xp-u.xp);d.n=Math.max(0,d.n-1)}if(window.R&&R.active){R.xpTurn=Math.max(0,R.xpTurn-u.xp);R.xpTot-=u.xp;R.nTurn=Math.max(0,(R.nTurn||1)-1);R.nTot=Math.max(0,(R.nTot||1)-1);const p=R.per[R.cur];if(p){p.xp-=u.xp;p.n--}}}
+ if(u.prev.r||u.prev.star||u.prev.n)DB.cards[u.id]={...u.prev};else if(DB.cards[u.id]&&!DB.cards[u.id].star)delete DB.cards[u.id];else if(DB.cards[u.id])Object.assign(DB.cards[u.id],u.prev);
+ const i=DB.log.lastIndexOf(u.entry);if(i>=0)DB.log.splice(i,1);
+ if(u.mk&&DB.mix[u.mk]){DB.mix[u.mk]--;if(!DB.mix[u.mk])delete DB.mix[u.mk]}
+ save();return u.id}
 const latest=id=>{for(let i=DB.log.length-1;i>=0;i--)if(DB.log[i].id===id)return DB.log[i]};
 function gaps(){const seen={},out=[];for(let i=DB.log.length-1;i>=0;i--){const l=DB.log[i];if(seen[l.id])continue;seen[l.id]=1;if(l.res!=='right'&&byId(l.id))out.push(l)}return out}
 
 /* ===== queue ===== */
-const F={course:'all',ch:{},tag:{},topic:{},rate:{0:1},star:0,order:'source',ids:null};
-function resetFilter(){FS.init=1;F.course='all';F.ch={};F.tag={};F.topic={};F.star=0;F.order=SET().defFilter==='shuffle'?'shuffle':'source';F.ids=null;F.rate=SET().defFilter==='unrated'?{0:1}:SET().defFilter==='weak'?{1:1,2:1}:{}}
-const inc=m=>Object.keys(m).filter(k=>m[k]===1),exc=m=>Object.keys(m).filter(k=>m[k]===-1);
 const topicsOf=c=>(Array.isArray(c.tags)?c.tags:[]).map(x=>String(x).trim().toLowerCase()).filter(Boolean);
-function topicList(co){const m={};DECK().filter(c=>!co||co==='all'||c.course===co).forEach(c=>new Set(topicsOf(c)).forEach(t=>m[t]=(m[t]||0)+1));return Object.entries(m).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]))}
-function passes(c,f){if(f.ids)return f.ids.includes(c.id);
- {const tg=topicsOf(c),ti=inc(f.topic||{}),te=exc(f.topic||{});if(ti.length&&!ti.some(x=>tg.includes(x)))return false;if(te.some(x=>tg.includes(x)))return false}
- if(f.course!=='all'&&c.course!==f.course)return false;
- const t=(m,v)=>!(inc(m).length&&!inc(m).includes(String(v)))&&!exc(m).includes(String(v));
- return t(f.ch,c.ch)&&t(f.tag,c.tag)&&t(f.rate,cs(c.id).r)&&(!f.star||cs(c.id).star)}
-function buildQueue(f=F){let q=DECK().filter(c=>passes(c,f));
- if(f.order==='shuffle')q=shuffle(q);else if(f.order==='due')q.sort((a,b)=>cs(a.id).due-cs(b.id).due);return q}
 const getA=c=>c.a||(c.steps&&c.steps.length?c.steps.map((s,i)=>(i+1)+'. '+s).join('\n'):hasCloze(c.q)?c.q.replace(clozeRe,'**$1**'):c.num!==undefined&&c.num!==''?c.num+(c.unit?' '+c.unit:''):'');
 const isCloze=c=>hasCloze(c.q),isOrder=c=>c.steps&&c.steps.length>1,isNum=c=>c.num!==undefined&&c.num!==''&&!isNaN(+c.num),isLabel=c=>figLabels(c.q).length>0;
 function typeFor(c){const S=SET(),on=Object.keys(TYPES).filter(t=>S.types[t]);if(!on.length)return'flash';
@@ -141,28 +150,3 @@ function mcOpts(c,n=4){if(c.opts)return{opts:c.opts,ans:c.ans};
 function matchGroup(c,test){const g=DECK().filter(x=>x.course===c.course&&x.term&&x.id!==c.id&&x.tag!=='quiz'&&x.tag!=='exam'&&getA(x).length<150&&!isCloze(x)&&!isOrder(x));
  if(!c.term||c.tag==='quiz'||c.tag==='exam'||getA(c).length>=150||isCloze(c)||isOrder(c)||g.length<2)return null;if(test)return true;return[c,...shuffle(g.filter(x=>x.ch===c.ch)).concat(shuffle(g)).filter((x,i,a)=>a.indexOf(x)===i).slice(0,rnd([2,3,4]))]}
 
-/* ===== rotation ===== */
-window.R={active:false};
-function rotStart(){const r=SET().rot,cs_=courses().filter(c=>r.on[c]!==false);if(!cs_.length)return toast('Pick at least one course');
- const q={};cs_.forEach(c=>q[c]=buildQueue({...F,course:c,ch:{},tag:{},topic:{},ids:null,star:0,rate:SET().defFilter==='unrated'?{0:1}:{},order:r.order[c]||'source'}));
- Object.assign(R,{active:true,courses:cs_,q,cur:null,xpTurn:0,xpTot:0,per:{},paused:false,t0:Date.now(),turns:0,seq:0,done:{}});rotNext(true);play('start')}
-const turnXP=c=>+(SET().rot.xp[c]||30);
-function rotNext(first){const r=SET().rot;let cand=R.courses.filter(c=>R.q[c].length);
- if(!cand.length){rotStop();return false}
- if(!r.skip&&R.courses.some(c=>!R.q[c].length)){rotStop();return false}
- let nx;
- if(r.mode==='shuffle')nx=rnd(cand.filter(c=>c!==R.cur).length?cand.filter(c=>c!==R.cur):cand);
- else if(r.mode==='weakest'){const g={};gaps().forEach(l=>{const c=byId(l.id);g[c.course]=(g[c.course]||0)+1});nx=cand.sort((a,b)=>(g[b]||0)-(g[a]||0))[0]}
- else if(r.mode==='weighted'){const seq=[];cand.forEach(c=>{for(let i=0;i<(+r.w[c]||1);i++)seq.push(c)});nx=seq[R.seq++%seq.length]}
- else{nx=cand[(cand.indexOf(R.cur)+1)%cand.length];if(first)nx=cand[0]}
- if(R.cur&&nx!==R.cur){play('turn');if(!first)toast('Next up: '+nx)}
- R.cur=nx;R.xpTurn=0;R.turns++;return true}
-function rotStop(){if(!R.active)return;R.active=false;R.summary=true;play('end');confetti(70)}
-function rotCard(){if(!R.active)return null;const r=SET().rot;
- if(R.paused===false&&R.xpTurn>=turnXP(R.cur)&&!R.extend){if(!rotNext())return null}
- R.extend=false;
- if(r.stop==='goal'&&today().xp>=SET().goal&&R.xpTot>0){rotStop();return null}
- if(r.stop==='xp'&&R.xpTot>=+r.stopVal){rotStop();return null}
- if(r.stop==='min'&&(Date.now()-R.t0)/MIN>=+r.stopVal){rotStop();return null}
- if(!R.q[R.cur].length){if(!rotNext())return null}
- return R.q[R.cur].shift()}

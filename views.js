@@ -1,4 +1,5 @@
 'use strict';
+const VIEWS={};
 /* ===== shell & router ===== */
 const NAV=[['cards','Cards','cards'],['home','Home','home'],['practice','Practice','practice'],['insights','Insights','insights'],['more','More','more']];
 const MORE=[['guide','Guide','guide'],['settings','Settings & Color Lab','settings'],['rotations','Rotations','rot'],['sound','Sound','sound'],['sync','Sync & data','sync']];
@@ -14,48 +15,25 @@ function go(){const h=location.hash.replace(/^#\/?/,'').split('/');ROUTE=h[0]||'
  const v=VIEWS[ROUTE]||VIEWS.home;const m=$('#main');m.innerHTML=topbar()+(STORE_ERR?`<div id="storewarn" class="card" style="border-color:var(--bad);margin-bottom:14px"><b>⚠️ This browser isn’t letting LS save.</b><div class="mu sm">${esc(STORE_ERR.replace(/\.$/,""))}. Your progress and settings won’t survive closing the page. Open LS in a normal (not Private) Safari tab, or add it to the Home Screen, and check Settings → Safari → Block All Cookies is off.</div></div>`:'')+'<div id="view"></div>';v($('#view'));paintSync();scrollTo(0,0)}
 addEventListener('hashchange',go);
 const nav=r=>{location.hash='#/'+r};
-function drill(ids,label){FS.queue=[];FS.card=null;F.ids=ids;F.rate={};F.course='all';F.ch={};F.tag={};F.order='source';R.active=false;FS.label=label||'Drill';nav('cards');if(location.hash==='#/cards')go()}
 function setSet(fn){fn(SET());DB.setT=Date.now();save();applyTheme()}
 const bar=p=>`<div class="bar"><i style="width:${Math.round(p*100)}%"></i></div>`;
 
 /* ===== Flashcards ===== */
 const FS={queue:[],card:null,type:null,shown:false,n:0,xp:0,label:'',mg:null};
-function chipGroup(name,vals,m,fmt=v=>v){return `<div class="chips">`+vals.map(v=>{const s=m[v]===1?'inc':m[v]===-1?'exc':'';return `<button class="chip ${s}" data-g="${name}" data-v="${esc(v)}">${esc(fmt(v))}</button>`}).join('')+`</div>`}
-const VIEWS={};
-VIEWS.cards=el=>{
- if(!FS.init){resetFilter();FS.init=1}
- const co=F.course;
- el.innerHTML=`<h1>Flashcards</h1><div class="glass flt mt"><details ${FS.queue.length?'':'open'} id="fd"><summary>Filters · <span class="mu" id="qn"></span></summary><div class="grid mt">
- <div class="fg"><label class="l">Course</label><select id="fco"><option value="all">All courses</option>${courses().map(c=>`<option ${c===co?'selected':''}>${esc(c)}</option>`).join('')}</select></div>
- <div class="fg"><label class="l">Chapter (tap: include → exclude → off)</label>${chipGroup('ch',chapters(co),F.ch)}</div>
- <div class="fg"><label class="l">Type of card</label>${chipGroup('tag',TAGS,F.tag)}</div>
- ${topicList(co).length?`<div class="fg"><label class="l">Topic tags (any of the included · none of the excluded)</label><div class="chips" style="max-height:140px;overflow:auto">${topicList(co).map(([t,n])=>{const s=F.topic[t]===1?'inc':F.topic[t]===-1?'exc':'';return `<button class="chip ${s}" data-g="topic" data-v="${esc(t)}">${esc(t)} <small style="opacity:.6">${n}</small></button>`}).join('')}</div></div>`:''}
- <div class="fg"><label class="l">Rating</label>${chipGroup('rate',['0','1','2','3','4','5'],F.rate,v=>v==='0'?'Unrated':v)}</div>
- <div class="row"><label class="row sm"><input type="checkbox" id="fst" ${F.star?'checked':''}> Starred only</label><select id="ford" style="width:auto"><option value="source" ${F.order==='source'?'selected':''}>Source order</option><option value="shuffle" ${F.order==='shuffle'?'selected':''}>Shuffle</option><option value="due" ${F.order==='due'?'selected':''}>Most overdue</option></select>
- <button class="btn pri" id="fap">Apply</button><button class="btn" id="frot">⟳ Rotation</button></div></div></details></div>
- <div id="deck" class="deck"></div>`;
- $('#fd').onclick=null;
- el.onclick=e=>{const b=e.target.closest('.chip[data-g]');if(!b)return;const m=F[b.dataset.g],v=b.dataset.v;m[v]=m[v]===1?-1:m[v]===-1?0:1;if(!m[v])delete m[v];play('pick');
-  b.className='chip '+(m[v]===1?'inc':m[v]===-1?'exc':'')};
- $('#fco').onchange=e=>{F.course=e.target.value;F.ch={};F.topic={};VIEWS.cards(el)};
- $('#frot').onclick=()=>nav('rotations');
- $('#fap').onclick=()=>{F.star=$('#fst').checked?1:0;F.order=$('#ford').value;F.ids=null;R.active=false;startQueue();$('#fd').open=false};
- if(R.active||R.summary){paintCard();return}
- if(!FS.queue.length&&!FS.card)startQueue();else paintCard()}
-function startQueue(){FS.queue=buildQueue();FS.n=0;FS.xp=0;if(!FS.label||!F.ids)FS.label='';const lim=SET().session;FS.cap=FS.queue.length;nextCard();play('start')}
-function nextCard(){FS.shown=false;FS.mg=null;FS.ord=FS.numr=FS.lab=FS.cz=null;FS.card=R.active?rotCard():FS.queue.shift()||null;if(FS.card)FS.type=typeFor(FS.card);paintCard()}
-function paintCard(){const d=$('#deck');if(!d)return;const q=$('#qn');if(q)q.textContent=(R.active?'Rotation':FS.queue.length+(FS.card?1:0)+' cards queued');
+function nextCard(){FS.shown=false;FS.mg=FS.mc=FS.tfq=null;FS.ord=FS.numr=FS.lab=FS.cz=null;FS.card=R.active?rotCard():FS.queue.shift()||null;if(FS.card)FS.type=typeFor(FS.card);paintCard()}
+function paintCard(){const d=$('#deck');if(!d)return;
  let h='';
- if(R.active){const left=Math.max(0,turnXP(R.cur)-R.xpTurn);h+=`<div class="glass rotbar"><div class="row sb"><b>⟳ ${esc(R.cur)}</b><span class="sm mu">${left} XP left in turn</span></div>${bar(R.xpTurn/turnXP(R.cur))}<div class="row mt"><button class="btn sm" id="rsw">Switch now</button><button class="btn sm" id="rmo">One more turn</button><button class="btn sm" id="rpa">${R.paused?'Resume':'Pause'}</button><button class="btn sm bad" id="rst">Stop</button></div></div>`}
- if(R.summary){h+=`<div class="glass"><h2>Rotation complete 🎉</h2><p class="mu">${R.xpTot} XP across ${R.turns} turns</p>${Object.entries(R.per).map(([c,p])=>`<div class="row sb sw2"><span>${esc(c)}</span><span class="mu">${p.xp} XP · ${p.n} cards</span></div>`).join('')}<button class="btn pri mt" onclick="R.summary=false;paintCard()">Done</button></div>`;d.innerHTML=h;return}
+ if(R.active){const left=turnLeft();h+=`<div class="glass rotbar"><div class="row sb"><b>⟳ ${esc(R.cur)}</b><span class="sm mu">${left} left in turn</span></div>${bar(turnFrac())}<div class="row mt"><button class="btn sm" id="rsw">Switch now</button><button class="btn sm" id="rmo">One more turn</button><button class="btn sm" id="rpa">${R.paused?'Resume':'Pause'}</button><button class="btn sm bad" id="rst">Stop</button></div></div>`}
+ if(R.summary){h+=`<div class="glass"><h2>Rotation complete 🎉</h2><p class="mu">${R.xpTot} XP across ${R.turns} turns</p>${Object.entries(R.per).map(([c,p])=>`<div class="row sb sw2"><span>${esc(c)}</span><span class="mu">${p.xp} XP · ${p.n} cards</span></div>`).join('')}<button class="btn pri mt" onclick="R.summary=false;VIEWS.cards($('#view'))">Done</button></div>`;d.innerHTML=h;return}
  const c=FS.card;
- if(!c){d.innerHTML=h+`<div class="glass" style="text-align:center;padding:40px"><div style="font-size:3rem">✨</div><h2>${FS.n?'Queue cleared':'Nothing in this queue'}</h2><p class="mu">${FS.n?`${FS.n} cards · ${FS.xp} XP this session`:'Open Filters and change what you’re including.'}</p><div class="row" style="justify-content:center"><button class="btn pri" onclick="nav('insights')">See Gaps</button><button class="btn" onclick="resetFilter();VIEWS.cards($('#view'))">Reset filters</button></div></div>`;wire();return}
+ if(!c){d.innerHTML=h+`<div class="glass" style="text-align:center;padding:40px"><div style="font-size:3rem">✨</div><h2>${FS.n?'Queue cleared':'Nothing in this queue'}</h2><p class="mu">${FS.n?`${FS.n} cards · ${FS.xp} XP this session`:'Open Filters and change what you’re including.'}</p><div class="row" style="justify-content:center"><button class="btn pri" onclick="nav('insights')">See Gaps</button><button class="btn" onclick="resetFilter();FS.empty=false;FS.queue=[];FS.card=null;VIEWS.cards($('#view'))">Reset filters</button></div></div>`;wire();return}
  const s=cs(c.id);
  h+=`<div class="fc" id="fcard"><div class="meta"><span class="tag">${TYPES[FS.type]}</span><span class="tag t2">${esc(c.tag)}</span><span class="tag" style="background:var(--glass2)">${esc(c.course)} · ${esc(c.ch)}</span>${FS.label?`<span class="tag">${esc(FS.label)}</span>`:''}${topicsOf(c).slice(0,4).map(t=>`<span class="tag" style="background:var(--glass2);text-transform:none;letter-spacing:0">#${esc(t)}</span>`).join('')}<span style="margin-left:auto;cursor:pointer;font-size:1.3rem" id="star">${s.star?'⭐':'☆'}</span></div><div id="body"></div></div>
- <div class="row mt" style="justify-content:center"><button class="btn sm" id="skip">Skip →</button><button class="btn sm" id="focus">Focus</button><button class="btn sm" id="edit">Edit</button></div>`;
+ <div class="row mt" style="justify-content:center"><button class="btn sm" id="undo" ${UNDO?'':'disabled'}>↶ Undo</button><button class="btn sm" id="skip">Skip →</button><button class="btn sm" id="focus">Focus</button><button class="btn sm" id="edit">Edit</button></div>`;
  d.innerHTML=h;$('#body').innerHTML=bodyFor(c);wire();bodyWire(c)}
 function wire(){const g=id=>$('#'+id);
  g('star')&&(g('star').onclick=()=>{const s=cs(FS.card.id);s.star=s.star?0:1;s.t=Date.now();save();g('star').textContent=s.star?'⭐':'☆';play('pick')});
+ g('undo')&&(g('undo').onclick=doUndo);
  g('skip')&&(g('skip').onclick=()=>{play('flip');nextCard()});
  g('focus')&&(g('focus').onclick=()=>{document.body.classList.toggle('focus');$('#side').style.display=document.body.classList.contains('focus')?'none':'';$('.top').style.display=$('#side').style.display});
  g('edit')&&(g('edit').onclick=()=>editCard(FS.card.id));
@@ -124,5 +102,5 @@ function editCard(id){const c=byId(id);const custom=DB.custom.find(x=>x.id===id)
  document.body.append(dlg);$('#cn',dlg).onclick=()=>dlg.remove();
  $('#sv',dlg).onclick=()=>{const n={...c,u:Date.now()};$$('[data-k]',dlg).forEach(t=>n[t.dataset.k]=t.value);const tgs=[...new Set($('#etg',dlg).value.split(',').map(x=>x.trim().toLowerCase()).filter(Boolean))];tgs.length?n.tags=tgs:delete n.tags;const st=$('#estp',dlg).value.split('\n').map(x=>x.trim()).filter(Boolean);st.length?n.steps=st:delete n.steps;const nv=$('#enum',dlg).value.trim();if(nv!==''&&!isNaN(+nv)){n.num=+nv;n.tol=$('#etol',dlg).value.trim();n.unit=$('#eun',dlg).value.trim()}else{delete n.num;delete n.tol;delete n.unit}if(n.steps&&n.tag!=='sequence'&&c.tag==='definition')n.tag='sequence';
   DB.custom=DB.custom.filter(x=>x.id!==id);DB.custom.push(n);
-  save();dlg.remove();toast('Saved');paintCard()};
- const dl=$('#dl',dlg);if(dl)dl.onclick=()=>{DB.custom=DB.custom.filter(x=>x.id!==id);(DB.deleted=DB.deleted||{})[id]=Date.now();save();dlg.remove();nextCard()}}
+  bankChanged();dlg.remove();toast('Saved');paintCard()};
+ const dl=$('#dl',dlg);if(dl)dl.onclick=()=>{DB.custom=DB.custom.filter(x=>x.id!==id);(DB.deleted=DB.deleted||{})[id]=Date.now();bankChanged();dlg.remove();nextCard()}}
