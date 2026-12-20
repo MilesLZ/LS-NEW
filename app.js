@@ -1,5 +1,5 @@
 'use strict';
-const BUILD='2026-12-21b';
+const BUILD='2026-12-21c';
 /* ===== helpers ===== */
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -54,7 +54,7 @@ async function loadBanks(){let raw;try{raw=await idb.get('ls2b')}catch(e){}if(!r
 let saveT;const save=()=>{DB.t=Date.now();clearTimeout(saveT);saveT=setTimeout(persist,150);syncSoon()};
 const SET=()=>DB.set;
 let _k='',_dk=[],_bid=new Map(),_memo={};
-function deck(){const k=DB.cv+'/'+window.LS_DATA.length+'/'+DB.custom.length;if(k!==_k){const o=new Set(DB.custom.map(c=>c.id));_dk=window.LS_DATA.filter(c=>!o.has(c.id)).concat(DB.custom);_bid=new Map(_dk.map(c=>[c.id,c]));_memo={};_k=k}return _dk}
+function deck(){const k=DB.cv+'/'+window.LS_DATA.length+'/'+DB.custom.length;if(k!==_k){const o=new Set(DB.custom.map(c=>c.id)),dl=DB.deleted||{};_dk=window.LS_DATA.filter(c=>!o.has(c.id)&&!dl[c.id]).concat(DB.custom);_bid=new Map(_dk.map(c=>[c.id,c]));_memo={};_k=k}return _dk}
 const byId=id=>{deck();return _bid.get(id)};
 const memo=(n,f)=>{deck();return n in _memo?_memo[n]:(_memo[n]=f())};
 const allCourses=()=>memo('co',()=>[...new Set(deck().map(c=>c.course))]);
