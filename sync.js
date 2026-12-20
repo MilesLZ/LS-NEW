@@ -18,7 +18,7 @@ async function syncNow(quiet){const S=SET();if(!S.token||!S.syncUrl){if(!quiet)t
   const m=mergeState(snap(),await r.json());const keepSet=SET().token,keepUrl=SET().syncUrl;
   Object.assign(DB,{cards:m.cards,log:m.log,days:m.days,mix:m.mix,cp:m.cp,custom:m.custom,deleted:m.deleted,xp:m.xp,setT:m.setT});
   DB.set=merge(DEF,m.set);DB.set.token=keepSet;DB.set.syncUrl=keepUrl;
-  if(!persist())throw new Error('Synced, but this browser won’t let LS save data ('+STORE_ERR+'). Use a normal (non-private) Safari tab or the installed app.');SYNC.state='ok';SYNC.at=Date.now();SYNC.err='';if(!quiet)toast('Synced ✓');
+  if(!(await persist()))throw new Error('Synced, but this browser won’t let LS save data ('+STORE_ERR+'). Use a normal (non-private) Safari tab or the installed app.');SYNC.state='ok';SYNC.at=Date.now();SYNC.err='';if(!quiet)toast('Synced ✓');
   applyTheme();if(window.go&&!window.LOCK)go();return true}
  catch(e){SYNC.state='err';SYNC.err=String(e.message||e);if(/quota/i.test(SYNC.err))SYNC.err='This browser blocked saving ('+SYNC.err+'). Private browsing or blocked site data? Open LS in a normal Safari tab or the installed app.';if(!quiet)toast('Sync failed: '+SYNC.err,3500);return false}
  finally{syncing=false;paintSync()}}

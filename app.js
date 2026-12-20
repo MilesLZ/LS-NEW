@@ -1,5 +1,5 @@
 'use strict';
-const BUILD='2026-12-20a';
+const BUILD='2026-12-20b';
 /* ===== helpers ===== */
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -30,10 +30,20 @@ const DEF={theme:'dark',accent:'#7c5cff',accent2:'#00e0c6',fs:100,cw:640,goal:10
  snd:{master:true,vol:.5,ev:{},vib:true},exam:'',token:'',syncUrl:location.protocol.startsWith('http')&&location.hostname!=='localhost'?location.origin:'https://ls-sync.m-mendelson-delage.workers.dev',
  rot:{mode:'turn',stop:'manual',stopVal:30,on:{},xp:{},w:{},order:{},skip:true}};
 const merge=(d,s)=>{const o=Array.isArray(d)?[...d]:{...d};for(const k in s||{})o[k]=(d&&typeof d[k]==='object'&&!Array.isArray(d[k])&&s[k]&&typeof s[k]==='object')?merge(d[k],s[k]):s[k];return o};
-let DB=(()=>{try{const x=JSON.parse(localStorage.getItem('ls2')||'null')||{};return{cards:x.cards||{},log:x.log||[],days:x.days||{},xp:x.xp||0,custom:x.custom||[],cp:x.cp||{},deleted:x.deleted||{},setT:x.setT||0,mix:x.mix||{},ach:x.ach||{},set:merge(DEF,x.set),t:x.t||0}}catch(e){return{cards:{},log:[],days:{},xp:0,custom:[],cp:{},deleted:{},setT:0,mix:{},ach:{},set:structuredClone(DEF),t:0}}})();
+const normDB=x=>({cards:x.cards||{},log:x.log||[],days:x.days||{},xp:x.xp||0,custom:x.custom||[],cp:x.cp||{},deleted:x.deleted||{},setT:x.setT||0,mix:x.mix||{},ach:x.ach||{},set:merge(DEF,x.set),t:x.t||0});
+let DB=(()=>{try{return normDB(JSON.parse(localStorage.getItem('ls2')||'null')||{})}catch(e){return normDB({})}})();
+/* IndexedDB mirror: used when localStorage refuses writes (some iOS/Safari states) */
+const idb={open(){return this.p||(this.p=new Promise((res,rej)=>{try{const r=indexedDB.open('ls',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);r.onblocked=()=>rej(new Error('blocked'))}catch(e){rej(e)}}))},
+ async get(k){const d=await this.open();return new Promise((res,rej)=>{const q=d.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})},
+ async set(k,v){const d=await this.open();return new Promise((res,rej)=>{const t=d.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=()=>res(true);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)})}};
 let STORE_ERR='';const probe=()=>{try{localStorage.setItem('ls_probe','1');localStorage.removeItem('ls_probe');return''}catch(e){return e.message||'storage blocked'}};
 STORE_ERR=probe();
-function persist(){try{localStorage.setItem('ls2',JSON.stringify(DB));if(STORE_ERR){STORE_ERR='';const b=$('#storewarn');b&&b.remove()}return true}catch(e){const first=!STORE_ERR;STORE_ERR=e.message||'storage blocked';if(first&&window.toast)toast('Can’t save on this device: '+STORE_ERR,4000);return false}}
+let LSERR='';
+async function persist(){const s=JSON.stringify(DB);let ls=true;
+ try{localStorage.setItem('ls2',s);LSERR=''}catch(e){ls=false;LSERR=e.message||'storage blocked'}
+ let ix=true;try{await idb.set('ls2',s)}catch(e){ix=false;if(!ls)LSERR+=' / IndexedDB: '+(e.message||'failed')}
+ if(ls||ix){if(STORE_ERR){STORE_ERR='';const b=$('#storewarn');b&&b.remove()}return true}
+ const first=!STORE_ERR;STORE_ERR=LSERR;if(first&&window.toast)toast('Can’t save on this device: '+STORE_ERR,4000);return false}
 let saveT;const save=()=>{DB.t=Date.now();clearTimeout(saveT);saveT=setTimeout(persist,150);syncSoon()};
 const SET=()=>DB.set;
 const DECK=()=>{const o=new Set(DB.custom.map(c=>c.id));return window.LS_DATA.filter(c=>!o.has(c.id)).concat(DB.custom)};
