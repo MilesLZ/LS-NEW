@@ -66,7 +66,7 @@ function wireFilterBar(root,f,onChange,skip=[]){const redraw=()=>{const h=docume
 const cardMode=()=>SET().cardMode||'study';
 VIEWS.cards=el=>{if(!FS.init){F=initialF();FS.init=1}
  const md=cardMode(),run=R.active||R.summary;
- el.innerHTML=`<div class="row sb"><h1>Cards</h1><div class="seg" role="tablist"><button data-md="study" class="${md==='study'?'on':''}">Study</button><button data-md="rotation" class="${md==='rotation'?'on':''}">⟳ Rotation</button></div></div><div id="cmode" class="mt"></div><div id="tstrip" class="deck tstrip"></div><div id="deck" class="deck"></div>`;
+ el.innerHTML=`<div class="row sb cardhead"><h1>Cards</h1><div class="seg" role="tablist"><button data-md="study" class="${md==='study'?'on':''}">Study</button><button data-md="rotation" class="${md==='rotation'?'on':''}">⟳ Rotation</button></div></div><div id="cmode" class="mt"></div><div id="tstrip" class="deck tstrip"></div><div id="deck" class="deck"></div>`;
  typeStrip();
  $$('[data-md]',el).forEach(b=>b.onclick=()=>{if(R.active&&b.dataset.md==='study'){if(!confirm('Stop the rotation?'))return;rotStop();R.summary=false}setSet(s=>s.cardMode=b.dataset.md);VIEWS.cards(el)});
  if(md==='study'&&!run)studyPanel($('#cmode',el));else if(md==='rotation'&&!run)rotPanel($('#cmode',el));

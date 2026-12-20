@@ -11,7 +11,9 @@ function shell(){const on=r=>ROUTE===r||(r==='more'&&MORE.some(m=>m[0]===ROUTE))
  $('#tabbar').innerHTML=NAV.map(n=>`<a class="${on(n[0])?'on':''}" href="#/${n[0]}">${ico(n[2])}${n[1]}</a>`).join('')}
 function topbar(){const t=today(),g=SET().goal,p=Math.min(1,t.xp/g),R_=19,C=+(2*Math.PI*R_).toFixed(1),sc=scopeOf();
  return `<header class="hdr"><a class="lsb" href="#/home" aria-label="Home">LS</a><label class="csel"><select id="scope" aria-label="Course">${['all',...allCourses()].map(c=>`<option value="${esc(c)}" ${c===sc?'selected':''}>${c==='all'?'All courses':esc(c)}</option>`).join('')}</select><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 9l4-4 4 4M8 15l4 4 4-4"/></svg></label><span class="pill fire" title="Day streak">🔥 ${streak()}</span><a class="ring" id="syncpill" href="javascript:void 0" title="">${''}<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="${R_}" class="rbg"/><circle cx="24" cy="24" r="${R_}" class="rfg" stroke-dasharray="${C}" stroke-dashoffset="${+(C*(1-p)).toFixed(1)}" transform="rotate(-90 24 24)"/></svg><b>${t.xp}</b><i class="sdot"></i></a></header>`}
-function go(){const h=location.hash.replace(/^#\/?/,'').split('/');ROUTE=h[0]||'home';ARG=h[1]||'';shell();applyTheme();
+function setFocus(on){document.body.classList.toggle('focus',!!on);if(on)scrollTo(0,0)}
+addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('focus')&&!document.querySelector('.sheet-ov'))setFocus(false)});
+function go(){if(document.body.classList.contains('focus')&&(location.hash.replace(/^#\/?/,'').split('/')[0]||'home')!=='cards')setFocus(false);const h=location.hash.replace(/^#\/?/,'').split('/');ROUTE=h[0]||'home';ARG=h[1]||'';shell();applyTheme();
  const v=VIEWS[ROUTE]||VIEWS.home;const m=$('#main');m.innerHTML=topbar()+'<div class="pgin">'+(STORE_ERR?`<div id="storewarn" class="card" style="border-color:var(--bad);margin-bottom:14px"><b>⚠️ This browser isn’t letting LS save.</b><div class="mu sm">${esc(STORE_ERR.replace(/\.$/,""))}. Your progress and settings won’t survive closing the page. Open LS in a normal (not Private) Safari tab, or add it to the Home Screen, and check Settings → Safari → Block All Cookies is off.</div></div>`:'')+'<div id="view"></div></div>';v($('#view'));wireHdr();paintSync();scrollTo(0,0)}
 function wireHdr(){const s=$('#scope');if(s)s.onchange=()=>{setSet(x=>x.scope=s.value);FS.queue=[];FS.card=null;FS.empty=false;FS.label='';if(!F.ids){}try{localStorage.removeItem('ls_lastF')}catch(e){}F=initialF();go()};const r=$('#syncpill');if(r)r.onclick=()=>SET().token?syncNow():(location.hash='#/sync')}
 addEventListener('hashchange',go);
@@ -36,7 +38,7 @@ function wire(){const g=id=>$('#'+id);
  g('star')&&(g('star').onclick=()=>{const s=cs(FS.card.id);s.star=s.star?0:1;s.t=Date.now();save();g('star').textContent=s.star?'⭐':'☆';play('pick')});
  g('undo')&&(g('undo').onclick=doUndo);
  g('skip')&&(g('skip').onclick=()=>{play('flip');nextCard()});
- g('focus')&&(g('focus').onclick=()=>{document.body.classList.toggle('focus');$('#side').style.display=document.body.classList.contains('focus')?'none':'';$('.top').style.display=$('#side').style.display});
+ g('focus')&&(g('focus').onclick=()=>setFocus(true));
  g('edit')&&(g('edit').onclick=()=>editCard(FS.card.id));
  g('rsw')&&(g('rsw').onclick=()=>{rotNext();nextCard()});g('rmo')&&(g('rmo').onclick=()=>{R.extend=true;R.xpTurn=0;toast('One more turn')});
  g('rpa')&&(g('rpa').onclick=()=>{R.paused=!R.paused;paintCard()});g('rst')&&(g('rst').onclick=()=>{rotStop();FS.card=null;paintCard()})}

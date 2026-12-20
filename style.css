@@ -206,3 +206,11 @@ main{min-width:0}.fc .meta .tag{max-width:100%;overflow:hidden;text-overflow:ell
 a.chip{text-decoration:none}.tchip.def.on{color:#fff}
 @media(min-width:900px){.pg{grid-template-columns:repeat(3,1fr)}}
 .ptile{padding-bottom:38px}
+
+/* focus mode: only the card */
+#fexit{display:none;position:fixed;top:calc(10px + env(safe-area-inset-top));right:12px;z-index:100;padding:8px 14px;font-size:.82rem;opacity:.85}
+body.focus #fexit{display:inline-flex}
+body.focus nav.side,body.focus .tabbar,body.focus .hdr,body.focus #cmode,body.focus #tstrip,body.focus .cardhead{display:none!important}
+body.focus .app{grid-template-columns:minmax(0,1fr)}
+body.focus main{padding-top:56px;padding-bottom:40px}
+body.focus .deck{margin-top:0}
