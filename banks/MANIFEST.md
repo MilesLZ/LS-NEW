@@ -45,3 +45,5 @@ Not processed: Valuation.pdf (892 pp., overlaps the Damodaran/McKinsey/Mauboussi
 | banks/tech-koller-valuation-part4.json | 31–41 (emerging markets; high-growth; cyclicals; banks; flexibility/real options; Appendices A–F numbered 36–41) | 294 |
 
 Id prefix KV-<chapter>-<seq>. Review Questions skipped (no answers in source). Garbled exhibits: only prose-stated figures used; source rounding/arithmetic discrepancies carried as `note`s. No source PDFs are committed (uploaded ZIPs extracted to scratch only).
+
+Note (2026-12): spec/validator updated from LS main branch (tags, source, difficulty, ref, rubric fields). `source` added to all 6,310 cards (one book/guide/paper per file, or per chapter in valuation-part3/4). difficulty/ref/rubric not used yet.
