@@ -1,6 +1,6 @@
 'use strict';
 /* ===== filter model: every dimension is include (✓) / exclude (✕) ===== */
-const blankF=()=>({course:{},ch:{},topic:{},tag:{},qt:{},diff:{},rate:{},status:{},q:'',order:'source',limit:0,ids:null});
+const blankF=()=>({course:{},src:{},ch:{},topic:{},tag:{},qt:{},diff:{},rate:{},status:{},q:'',order:'source',limit:0,ids:null});
 let F=blankF();
 const inc=m=>Object.keys(m||{}).filter(k=>m[k]===1),exc=m=>Object.keys(m||{}).filter(k=>m[k]===-1);
 const qtOf=c=>isCloze(c)?'cloze':isOrder(c)?'order':isNum(c)?'num':isLabel(c)?'label':(SET().tagType[c.tag]||'flash');
@@ -8,6 +8,7 @@ const RATE_L={0:'Unrated',1:'1 · Blank',2:'2 · Shaky',3:'3 · Okay',4:'4 · So
 const DIMS=[
  {k:'course',l:'Course',of:c=>c.course,vals:()=>courses().map(v=>({v,l:v}))},
  {k:'ch',l:'Chapter',of:c=>c.course+'|'+c.ch,vals:()=>courses().flatMap(co=>chapters(co).map(ch=>({v:co+'|'+ch,l:ch,g:co})))},
+ {k:'src',l:'Source',of:c=>sourceOf(c),vals:()=>memo('srcs|'+scopeOf(),()=>[...new Set(DECK().map(sourceOf))].sort().map(v=>({v,l:v})))},
  {k:'topic',l:'Topic',of:c=>topicsOf(c),vals:()=>memo('topics|'+scopeOf(),()=>{const m={};DECK().forEach(c=>new Set(topicsOf(c)).forEach(t=>m[t]=1));return Object.keys(m).sort().map(v=>({v,l:'#'+v}))})},
  {k:'tag',l:'Card type',of:c=>c.tag,vals:()=>TAGS.map(v=>({v,l:v}))},
  {k:'qt',l:'Question type',of:c=>qtOf(c),vals:()=>Object.entries(TYPES).map(([v,l])=>({v,l}))},
@@ -55,7 +56,7 @@ function openSheet(f,dk,onChange){const d=DIMS.find(x=>x.k===dk),x=mkCtx(blankF(
 
 /* ===== filter bar (used by Study and by each rotation course) ===== */
 const ORDERS=[['source','Source order'],['shuffle','Shuffle'],['weak','Weakest first'],['due','Most overdue'],['new','Unrated first'],['rev','Reverse']];
-function filterBarHTML(f,skip=[]){return `<div class="fbar">${DIMS.filter(d=>!skip.includes(d.k)&&(d.k!=='diff'&&d.k!=='topic'||d.vals().length)).map(d=>{const i=inc(f[d.k]).length,e=exc(f[d.k]).length;return `<button class="fbtn ${i||e?'act':''}" data-dim="${d.k}">${d.l}${i?` <b>✓${i}</b>`:''}${e?` <b class="x">✕${e}</b>`:''} ▾</button>`}).join('')}</div>
+function filterBarHTML(f,skip=[]){return `<div class="fbar">${DIMS.filter(d=>!skip.includes(d.k)&&(!['diff','topic'].includes(d.k)||d.vals().length)&&(d.k!=='src'||d.vals().length>1)).map(d=>{const i=inc(f[d.k]).length,e=exc(f[d.k]).length;return `<button class="fbtn ${i||e?'act':''}" data-dim="${d.k}">${d.l}${i?` <b>✓${i}</b>`:''}${e?` <b class="x">✕${e}</b>`:''} ▾</button>`}).join('')}</div>
  <div class="row mt"><input class="fq" placeholder="Search term, question, answer…" value="${esc(f.q)}" style="flex:1;min-width:150px"><select class="ford" style="width:auto">${ORDERS.map(o=>`<option value="${o[0]}" ${f.order===o[0]?'selected':''}>${o[1]}</option>`).join('')}</select><label class="row sm mu" style="gap:6px">Max<input class="flim" type="number" min="0" value="${f.limit||''}" placeholder="all" style="width:76px"></label></div>`}
 function wireFilterBar(root,f,onChange,skip=[]){const redraw=()=>{const h=document.createElement('div');h.innerHTML=filterBarHTML(f,skip);const nb=$$('.fbtn',h);$$('.fbtn',root).forEach((b,i)=>b.replaceWith(nb[i]));wireBtns()};
  const wireBtns=()=>$$('[data-dim]',root).forEach(b=>b.onclick=()=>openSheet(f,b.dataset.dim,done=>{redraw();onChange(done)}));wireBtns();

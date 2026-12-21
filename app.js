@@ -1,5 +1,5 @@
 'use strict';
-const BUILD='2026-12-21d';
+const BUILD='2026-12-21e';
 /* ===== helpers ===== */
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -138,6 +138,7 @@ function gaps(){const seen={},out=[];for(let i=DB.log.length-1;i>=0;i--){const l
 
 /* ===== queue ===== */
 const topicsOf=c=>(Array.isArray(c.tags)?c.tags:[]).map(x=>String(x).trim().toLowerCase()).filter(Boolean);
+const sourceOf=c=>String(c.source||String(c.id).split('-')[0]);
 const getA=c=>c.a||(c.steps&&c.steps.length?c.steps.map((s,i)=>(i+1)+'. '+s).join('\n'):hasCloze(c.q)?c.q.replace(clozeRe,'**$1**'):c.num!==undefined&&c.num!==''?c.num+(c.unit?' '+c.unit:''):'');
 const isCloze=c=>hasCloze(c.q),isOrder=c=>c.steps&&c.steps.length>1,isNum=c=>c.num!==undefined&&c.num!==''&&!isNaN(+c.num),isLabel=c=>figLabels(c.q).length>0;
 function typeFor(c){const S=SET(),on=Object.keys(TYPES).filter(t=>S.types[t]);if(!on.length)return'flash';
