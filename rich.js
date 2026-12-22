@@ -5,11 +5,11 @@ const clozeRe=/\{\{([^{}]*?)(?:::([^{}]*))?\}\}/g;
 const hasCloze=t=>/\{\{[^{}]+\}\}/.test(t||'');
 const clozeAnswers=t=>[...String(t||'').matchAll(clozeRe)].map(m=>m[1]);
 function rich(t,o={}){t=String(t??'');if(!t)return'';const S=[],hold=h=>'\u0001'+(S.push(h)-1)+'\u0002';
- t=t.replace(/\\\$/g,()=>hold('$'));
  t=t.replace(/```fig\n([\s\S]*?)```/g,(_,b)=>hold(`<div class="figbox">${fig(b,{hide:o.hide,cnt:o.cnt||(o.cnt={n:0})})}</div>`));
+ let ci=0;t=t.replace(clozeRe,(_,a,h)=>hold(typeof o.cloze==='function'?o.cloze(ci++,a,h):o.cloze==='blank'?`<span class="cz blank">${'&nbsp;'.repeat(8)}</span>`:`<span class="cz">${rich(a)}</span>`));
+ t=t.replace(/\\\$/g,()=>hold('$'));
  t=t.replace(/\$\$([\s\S]+?)\$\$/g,(_,m)=>hold(`<div class="mathd">${tex(m,true)}</div>`));
  t=t.replace(/\$(?!\s)([^$\n]*?[^\s$])\$(?!\d)/g,(_,m)=>hold(tex(m,false)));
- let ci=0;t=t.replace(clozeRe,(_,a,h)=>hold(typeof o.cloze==='function'?o.cloze(ci++,a,h):o.cloze==='blank'?`<span class="cz blank">${'&nbsp;'.repeat(8)}</span>`:`<span class="cz">${rich(a)}</span>`));
  const lines=t.split('\n'),out=[];let i=0;
  const inl=s=>esc(s).replace(/!\[([^\]]*)\]\(((?:https?:\/\/|data:image\/)[^)\s]+)\)/g,(_,a,u)=>hold(`<img class="rimg" alt="${a}" src="${u.replace(/&amp;/g,'&')}" loading="lazy">`)).replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g,(_,a,u)=>hold(`<a href="${u.replace(/&amp;/g,'&')}" target="_blank" rel="noopener">${a}</a>`))
   .replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>').replace(/(^|[\s(])\*([^*\s][^*]*?)\*(?=$|[\s).,;:])/g,'$1<i>$2</i>');
