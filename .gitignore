@@ -1,3 +1,5 @@
 worker/publish.txt
 worker/assets.js
 node_modules/
+banks/mi-400/
+banks/mi-400.json
