@@ -61,23 +61,25 @@ VIEWS.run=el=>{if(!RUN)return nav('practice');const R_=RUN;
 function paintRun(el){el=el||$('#view');const r=RUN;if(!r)return;if(r.i>=r.items.length)return endRun();const it=r.items[r.i];
  let h=`<div class="row sb"><h2>${esc(r.title)}</h2>${r.secs?'<span class="timer" id="rt"></span>':''}<button class="btn sm" id="qt">Quit</button></div><div class="mt">${bar(r.i/r.items.length)}</div><div class="deck mt"><div class="fc"><div id="rb"></div></div></div>`;
  el.innerHTML=h;$('#qt').onclick=()=>{clearInterval(r.iv);RUN=null;nav('practice')};const B=$('#rb');
- const done=(ok,c,o={})=>{r.res.push({c,ok});if(ok)r.ok++;if(!(r.mode==='mock'||r.mode==='past'||r.mode==='checkpoint'||r.mode==='lightning'||r.mode==='matchup'))null;
-  answer(c,{res:ok?'right':'wrong',rating:ok?4:1,type:it.type,ans:o.ans,mix:o.mix});
-  if(r.blind||r.mode==='lightning'){r.i++;paintRun()}else{o.fb&&o.fb()}};
+ const test=r.blind||r.mode==='lightning'||r.mode==='matchup';
+ const done=(ok,c,o={})=>{r.res.push({c,ok});if(ok)r.ok++;
+  if(test){logOnly(c,{res:ok?'right':'wrong',ans:o.ans,mix:o.mix,type:it.type});if(r.blind||r.mode==='lightning'){r.i++;paintRun()}else o.fb&&o.fb()}
+  else o.fb&&o.fb()};
+ const rateRow=(c,ok,o,B)=>{B.insertAdjacentHTML('beforeend',rateBox(c));$$('.rb',B).forEach(b=>b.onclick=()=>{const rt=+b.dataset.r;answer(c,{rating:rt,type:it.type,ans:o.ans,mix:o.mix,res:(!ok&&rt===1)?'wrong':undefined});next()})};
  const next=()=>{r.i++;paintRun()};
  if(it.type==='mc'){const c=it.c,o=it.mc;B.innerHTML=`<div class="meta"><span class="tag">${r.i+1}/${r.items.length}</span></div><div class="q">${(o.prompt?rich(o.prompt):RQ(c))}</div><div class="opts">${o.opts.map((x,i)=>`<button class="opt" data-i="${i}"><b>${'ABCD'[i]}</b><span>${rich(x)}</span></button>`).join('')}</div>`;
   $$('.opt',B).forEach(b=>b.onclick=()=>{const i=+b.dataset.i,ok=i===o.ans;const w=!ok&&!c.opts?DECK().find(x=>x.term===o.opts[i]&&x.course===c.course)?.id:'';
-   done(ok,c,{ans:o.opts[i],mix:w,fb:()=>{$$('.opt',B).forEach((x,j)=>(j===o.ans||j===i)&&x.classList.add(j===o.ans?'ok':'no'));$('.opts',B).classList.add('done');B.insertAdjacentHTML('beforeend',`<div class="ans">${rich(getA(c))}</div>${plainBox(c)}<button class="btn pri mt" id="nx" style="width:100%">Next →</button>`);$('#nx').onclick=next}})})}
+   done(ok,c,{ans:o.opts[i],mix:w,fb:()=>{$$('.opt',B).forEach((x,j)=>(j===o.ans||j===i)&&x.classList.add(j===o.ans?'ok':'no'));$('.opts',B).classList.add('done');B.insertAdjacentHTML('beforeend',`<div class="ans">${rich(getA(c))}</div>${plainBox(c)}`);if(test)B.insertAdjacentHTML('beforeend','<button class="btn pri mt" id="nx" style="width:100%">Next →</button>'),$('#nx').onclick=next;else rateRow(c,ok,{ans:o.opts[i],mix:w},B)}})})}
  else if(it.type==='tf'){const c=it.c;B.innerHTML=`<div class="meta"><span class="tag">${r.i+1}/${r.items.length}</span></div><div class="q">${rich(it.tf.stmt,{cloze:'blank'})}</div><div class="row mt"><button class="btn pri" data-v="1" style="flex:1">True</button><button class="btn" data-v="0" style="flex:1">False</button></div>`;
   $$('[data-v]',B).forEach(b=>b.onclick=()=>{const ok=(b.dataset.v==='1')===it.tf.truth;done(ok,c,{ans:b.dataset.v==='1'?'True':'False',fb:()=>{B.insertAdjacentHTML('beforeend',`<div class="ans"><b>${it.tf.truth?'True':'False'}.</b> ${rich(getA(c))}</div><button class="btn pri mt" id="nx" style="width:100%">Next →</button>`);$('#nx').onclick=next}})})}
  else if(it.type==='recall'){const c=it.c;B.innerHTML=`<div class="meta"><span class="tag">${r.i+1}/${r.items.length}</span></div><p class="mu sm">Type the term for:</p><div class="q">${rich(getA(c))}</div><input id="ri" class="mt" placeholder="Term…" autocomplete="off"><button class="btn pri mt" id="rs" style="width:100%">Check</button>`;
   const norm=s=>s.toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();const go_=()=>{const v=norm($('#ri').value),t=norm(c.term),ok=v&&(v===t||t.includes(v)&&v.length>=4||lev(v,t)<=Math.max(1,t.length/6));
-   done(!!ok,c,{ans:$('#ri').value,fb:()=>{B.insertAdjacentHTML('beforeend',`<div class="ans"><b>${ok?'✓':'✗'} ${esc(c.term)}</b></div><button class="btn pri mt" id="nx" style="width:100%">Next →</button>`);$('#nx').onclick=next}})};
+   done(!!ok,c,{ans:$('#ri').value,fb:()=>{B.insertAdjacentHTML('beforeend',`<div class="ans"><b>${ok?'✓':'✗'} ${esc(c.term)}</b></div>${plainBox(c)}`);rateRow(c,!!ok,{ans:$('#ri').value},B)}})};
   $('#rs').onclick=go_;$('#ri').onkeydown=e=>e.key==='Enter'&&go_();$('#ri').focus()}
  else if(it.type==='matchround'){const L=it.cs,rr=shuffle(L.map(x=>x.id));let pick=null,dn=0,err=0;
   const p=()=>{B.innerHTML=`<div class="meta"><span class="tag">Round ${r.i+1}/${r.items.length}</span></div><div class="match"><div class="grid">${L.map(x=>`<button data-l="${x.id}" class="${it.d?.[x.id]?'done':''} ${pick===x.id?'sel':''}">${rich(getA(x))}</button>`).join('')}</div><div class="grid">${rr.map(id=>`<button data-r="${id}" class="${it.d?.[id]?'done':''}">${rich(byId(id).term)}</button>`).join('')}</div></div>`;
    B.onclick=e=>{const b=e.target.closest('button');if(!b)return;it.d=it.d||{};play('pick');if(b.dataset.l){pick=b.dataset.l;return p()}if(!pick)return;
-    if(b.dataset.r===pick){it.d[pick]=1;dn++;r.res.push({c:byId(pick),ok:true});r.ok++;answer(byId(pick),{res:'right',rating:4,type:'match'})}else{err++;r.res.push({c:byId(pick),ok:false});answer(byId(pick),{res:'wrong',type:'match',mix:b.dataset.r,ans:byId(b.dataset.r).term})}pick=null;
+    if(b.dataset.r===pick){it.d[pick]=1;dn++;r.res.push({c:byId(pick),ok:true});r.ok++;logOnly(byId(pick),{res:'right',type:'match'})}else{err++;r.res.push({c:byId(pick),ok:false});logOnly(byId(pick),{res:'wrong',type:'match',mix:b.dataset.r,ans:byId(b.dataset.r).term})}pick=null;
     if(dn===L.length){r.i++;return paintRun()}p()}};p()}}
 function lev(a,b){const d=Array.from({length:a.length+1},(_,i)=>[i,...Array(b.length).fill(0)]);for(let j=0;j<=b.length;j++)d[0][j]=j;for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return d[a.length][b.length]}
 function endRun(){const r=RUN;if(!r)return;clearInterval(r.iv);const tot=r.res.length||1,pc=Math.round(r.ok/tot*100);let cp='';

@@ -84,7 +84,7 @@ function studyPanel(box){const q=FS.label&&F.ids,act=!F.ids&&filtSummary(F)!=='n
  $$('[data-pd]',box).forEach(b=>b.onclick=()=>{setSet(s=>s.presets.splice(+b.dataset.pd,1));studyPanel(box)});
  $('#psv',box).onclick=()=>{const n=prompt('Name this filter preset');if(n){setSet(s=>s.presets.push({n:n.slice(0,30),f:cloneF(F)}));studyPanel(box)}}}
 let aft;function applyFilter(now){clearTimeout(aft);const go_=()=>{FS.queue=F.ids?buildQueue({...blankF(),ids:F.ids}):buildQueue(F);FS.empty=!FS.queue.length;FS.card=null;FS.n=0;FS.xp=0;if(!F.ids)FS.label='';FS.cap=FS.queue.length;nextCard();play('start')};now?go_():aft=setTimeout(go_,250)}
-function drill(ids,label){FS.queue=[];FS.card=null;F=blankF();F.ids=ids;FS.label=label||'Drill';FS.empty=false;SET().cardMode!=='study'&&setSet(s=>s.cardMode='study');R.active=false;R.summary=false;nav('cards');if(location.hash==='#/cards')go()}
+function drill(ids,label){FS.init=1;FS.queue=[];FS.card=null;F=blankF();F.ids=ids;FS.label=label||'Drill';FS.empty=false;SET().cardMode!=='study'&&setSet(s=>s.cardMode='study');R.active=false;R.summary=false;nav('cards');if(location.hash==='#/cards')go()}
 function startQueue(){applyFilter(true)}
 
 /* ===== Rotation ===== */
@@ -147,16 +147,28 @@ VIEWS.rotations=el=>{setSet(s=>s.cardMode='rotation');nav('cards')};
 /* ===== undo + keyboard shortcuts ===== */
 function doUndo(){const id=undoLast();if(!id)return toast('Nothing to undo');const back=byId(id);if(!back)return;
  if(FS.card&&FS.card.id!==id)FS.queue.unshift(FS.card);FS.card=back;FS.type=typeFor(back);FS.shown=false;FS.mg=FS.mc=FS.tfq=FS.ord=FS.numr=FS.lab=FS.cz=null;FS.n=Math.max(0,FS.n-1);toast('Undone');paintCard()}
-addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey)return;const t=e.target;if(/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)||t.isContentEditable||document.querySelector('.sheet-ov'))return;
- if(!(ROUTE==='cards'||ROUTE==='run'))return;const k=e.key,B=$('#body')||$('#rb');if(!B&&!$('#fcard'))return;
+const KEYS=[['Space / Enter','Reveal · check · next (when nothing is being typed)'],['Ctrl/⌘ + Enter','Submit from anywhere, even while typing in a box'],['1 – 5','Rate how you did (1 Blank … 5 Easy)'],['A – D','Pick a multiple-choice option'],['T / F','True / False'],['1 – 9','Order cards: pick the nth listed step · Backspace removes the last pick'],['S','Star / unstar'],['U','Undo last answer'],['K or →','Skip card'],['E','Edit card'],['X','Focus mode (Esc exits)'],['Esc','Leave a text box / exit focus'],['?','This cheat sheet']];
+function showKeys(){const ov=document.createElement('div');ov.className='sheet-ov';ov.innerHTML=`<div class="sheet"><div class="row sb"><h2>Keyboard shortcuts</h2><button class="btn pri sm" id="kx">Close</button></div><div class="mt">${KEYS.map(k=>`<div class="sr"><span class="sn"><b>${esc(k[0])}</b></span><span class="mu sm" style="flex:2;text-align:right">${esc(k[1])}</span></div>`).join('')}</div><p class="mu sm">Nothing is ever graded for you — you always pick the 1–5 rating yourself.</p></div>`;document.body.append(ov);const close=()=>ov.remove();$('#kx',ov).onclick=close;ov.onclick=e=>{if(e.target===ov)close()}}
+addEventListener('keydown',e=>{if(document.querySelector('.sheet-ov'))return;if(!(ROUTE==='cards'||ROUTE==='run'))return;
+ const t=e.target,typing=/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)||t.isContentEditable,k=e.key,B=$('#body')||$('#rb');
  const click=s=>{const b=$(s);if(b&&!b.disabled){e.preventDefault();b.click();return true}return false};
+ if((e.ctrlKey||e.metaKey)&&k==='Enter'){if(click('#chk')||click('#rev')||click('#rs')||click('#nx'))return;e.preventDefault();return}
+ if(e.ctrlKey||e.metaKey||e.altKey)return;
+ if(typing){if(k==='Escape')t.blur();return}
+ if(k==='?'){e.preventDefault();return showKeys()}
+ if(!B&&!$('#fcard'))return;
  if(k===' '||k==='Enter'){if(click('#rev')||click('#nx')||click('#chk')||click('#rs'))return}
- if(/^[1-5]$/.test(k)&&click(`.rb[data-r="${k}"]`))return;
+ if(/^[1-9]$/.test(k)){if($(`.rb[data-r="${k}"]`)){click(`.rb[data-r="${k}"]`);return}const it=$$('.ordi')[+k-1];if(it){e.preventDefault();it.click();return}}
+ if(k==='Backspace'){const on=$$('.ordi.on').sort((a,b)=>+$('b',b).textContent-+$('b',a).textContent)[0];if(on){e.preventDefault();on.click();return}}
  if(/^[a-dA-D]$/.test(k)){const o=$$('.opt:not(.ok):not(.no)',B||document)[k.toLowerCase().charCodeAt(0)-97];if(o&&!o.closest('.opts.done')){e.preventDefault();o.click();return}}
  if(k==='t'||k==='T'){if(click('.tfb[data-v="1"]'))return}if(k==='f'||k==='F'){if(click('.tfb[data-v="0"]'))return}
- if(k==='s'||k==='S')return click('#star');if(k==='u'||k==='U'){e.preventDefault();doUndo()}});
+ if(k==='s'||k==='S')return click('#star');
+ if(k==='u'||k==='U'){e.preventDefault();doUndo();return}
+ if(k==='k'||k==='K'||k==='ArrowRight')return click('#skip');
+ if(k==='e'||k==='E')return click('#edit');
+ if(k==='x'||k==='X')return click('#focus')});
 
-function openCards(patch){F={...blankF(),...patch};FS.queue=[];FS.card=null;FS.empty=false;FS.label='';R.active=false;R.summary=false;setSet(s=>s.cardMode='study');try{localStorage.setItem('ls_lastF',JSON.stringify(cloneF(F)))}catch(e){}nav('cards');if(location.hash==='#/cards')go()}
+function openCards(patch){FS.init=1;F={...blankF(),...patch};FS.queue=[];FS.card=null;FS.empty=false;FS.label='';R.active=false;R.summary=false;setSet(s=>s.cardMode='study');try{localStorage.setItem('ls_lastF',JSON.stringify(cloneF(F)))}catch(e){}nav('cards');if(location.hash==='#/cards')go()}
 
 function topicList(co){return memo('tl:'+(co||'all')+scopeOf(),()=>{const m={};DECK().filter(x=>!co||co==='all'||x.course===co).forEach(x=>new Set(topicsOf(x)).forEach(t=>m[t]=(m[t]||0)+1));return Object.entries(m).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]))})}
 

@@ -1,5 +1,5 @@
 'use strict';
-const BUILD='2026-12-22a';
+const BUILD='2026-12-23b';
 /* ===== helpers ===== */
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -127,6 +127,10 @@ function answer(c,{rating,res,ans,mix,type}){
  let mk='';if(mix&&mix!==c.id){mk=[c.id,mix].sort().join('|');DB.mix[mk]=(DB.mix[mk]||0)+1}
  play('r'+rating);setTimeout(()=>play(res==='right'?'right':res==='wrong'?'wrong':'xp'),180);
  const xp=res==='right'?8+rating*2:6,u={id:c.id,prev,entry,mk,xp,applied:false,k:dayKey()};u.timer=setTimeout(()=>{gainXP(xp);u.applied=true},120);UNDO=u;save();return xp}
+function noteMix(aId,bId){if(!aId||!bId||aId===bId)return;const k=[aId,bId].sort().join('|');DB.mix[k]=(DB.mix[k]||0)+1;save()}
+/* timed tests / mock exams: record the outcome for Gaps, but never change the card's rating or schedule */
+function logOnly(c,{res,ans,mix,type}){DB.log.push({id:c.id,t:Date.now(),res,rating:0,type,ans:String(ans||'').slice(0,300),mix:mix||'',test:1});if(DB.log.length>4000)DB.log.splice(0,400);
+ if(mix&&mix!==c.id)noteMix(c.id,mix);play(res==='right'?'right':'wrong');setTimeout(()=>gainXP(res==='right'?8:5),120);save()}
 function undoLast(){const u=UNDO;if(!u)return null;UNDO=null;clearTimeout(u.timer);
  if(u.applied){DB.xp-=u.xp;const d=DB.days[u.k];if(d){d.xp=Math.max(0,d.xp-u.xp);d.n=Math.max(0,d.n-1)}if(window.R&&R.active){R.xpTurn=Math.max(0,R.xpTurn-u.xp);R.xpTot-=u.xp;R.nTurn=Math.max(0,(R.nTurn||1)-1);R.nTot=Math.max(0,(R.nTot||1)-1);const p=R.per[R.cur];if(p){p.xp-=u.xp;p.n--}}}
  if(u.prev.r||u.prev.star||u.prev.n)DB.cards[u.id]={...u.prev};else if(DB.cards[u.id]&&!DB.cards[u.id].star)delete DB.cards[u.id];else if(DB.cards[u.id])Object.assign(DB.cards[u.id],u.prev);
