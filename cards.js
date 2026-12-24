@@ -47,7 +47,9 @@ const filtSummary=f=>{const p=[];DIMS.forEach(d=>{if(d.k==='course')return;const
 
 /* ===== include/exclude sheet ===== */
 function openSheet(f,dk,onChange){const d=[CRS,FMT,...DIMS].find(x=>x.k===dk),x=mkCtx(blankF()),cnt={};
- (d.all?deck():DECK()).forEach(c=>[].concat(d.of(c,x)).forEach(v=>cnt[v]=(cnt[v]||0)+1));
+ /* counts reflect every OTHER active filter (this dimension's own picks are ignored so you can still see what you'd add) */
+ let pool=d.all?deck():DECK();if(DIMS.includes(d)){const g={...blankF(),...f,[dk]:{},ids:null},gx=mkCtx(g);pool=pool.filter(c=>passes(c,g,gx))}
+ pool.forEach(c=>[].concat(d.of(c,x)).forEach(v=>cnt[v]=(cnt[v]||0)+1));
  const vals=d.vals().map(v=>({...v,n:cnt[v.v]||0}));const m=f[dk];
  const ov=document.createElement('div');ov.className='sheet-ov';
  ov.innerHTML=`<div class="sheet" role="dialog" aria-label="${d.l}"><div class="row sb"><h2>${d.l}</h2><button class="btn pri sm" id="sd">Done</button></div>
