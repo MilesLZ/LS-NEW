@@ -1,20 +1,27 @@
 'use strict';
 /* ===== filter model: every dimension is include (✓) / exclude (✕) ===== */
-const blankF=()=>({course:{},src:{},ch:{},topic:{},tag:{},qt:{},diff:{},rate:{},status:{},q:'',order:'source',limit:0,ids:null});
+const blankF=()=>({course:{},dom:{},src:{},ch:{},topic:{},tag:{},diff:{},rate:{},status:{},q:'',order:'source',limit:0,ids:null});
 let F=blankF();
 const inc=m=>Object.keys(m||{}).filter(k=>m[k]===1),exc=m=>Object.keys(m||{}).filter(k=>m[k]===-1);
 const qtOf=c=>isCloze(c)?'cloze':isOrder(c)?'order':isNum(c)?'num':isLabel(c)?'label':(SET().tagType[c.tag]||'flash');
+/* Domain: every card is Apply (work it out: calculations, derivations, proofs, graphs) or Learn (everything else).
+   A card can force it with domain:"Apply"|"Learn"; otherwise it is inferred. */
+const APPLY_RE=/\b(calculate|compute|derive|derivation|prove|proof|show that|solve|evaluate|work out|sketch|graph|plot)\b/i,DOMC=new WeakMap();
+function domainOf(c){let d=DOMC.get(c);if(d)return d;const o=String(c.domain||'').trim().toLowerCase();
+ d=o==='apply'?'Apply':o==='learn'?'Learn':(isNum(c)||c.tag==='numeric'||c.tag==='problem'||APPLY_RE.test(strip(c.q)))?'Apply':'Learn';DOMC.set(c,d);return d}
 const RATE_L={0:'Unrated',1:'1 · Blank',2:'2 · Shaky',3:'3 · Okay',4:'4 · Solid',5:'5 · Easy'};
 const DIMS=[
- {k:'course',l:'Course',of:c=>c.course,vals:()=>courses().map(v=>({v,l:v}))},
+ {k:'course',l:'Course',of:c=>c.course,vals:()=>courses().map(v=>({v,l:v}))}, /* set from the top bar; not shown in the filter bar */
+ {k:'dom',l:'Domain',of:c=>domainOf(c),vals:()=>[{v:'Apply',l:'Apply · work it out (calculations, derivations, proofs, graphs)'},{v:'Learn',l:'Learn · everything else'}]},
  {k:'ch',l:'Chapter',of:c=>c.course+'|'+c.ch,vals:()=>courses().flatMap(co=>chapters(co).map(ch=>({v:co+'|'+ch,l:ch,g:co})))},
  {k:'src',l:'Source',of:c=>sourceOf(c),vals:()=>memo('srcs|'+scopeOf(),()=>[...new Set(DECK().map(sourceOf))].sort().map(v=>({v,l:v})))},
  {k:'topic',l:'Topic',of:c=>topicsOf(c),vals:()=>memo('topics|'+scopeOf(),()=>{const m={};DECK().forEach(c=>new Set(topicsOf(c)).forEach(t=>m[t]=1));return Object.keys(m).sort().map(v=>({v,l:'#'+v}))})},
  {k:'tag',l:'Card type',of:c=>c.tag,vals:()=>TAGS.map(v=>({v,l:v}))},
- {k:'qt',l:'Question type',of:c=>qtOf(c),vals:()=>Object.entries(TYPES).map(([v,l])=>({v,l}))},
  {k:'diff',l:'Difficulty',of:c=>c.difficulty||'',vals:()=>memo('diffs|'+scopeOf(),()=>[...new Set(DECK().map(c=>c.difficulty).filter(Boolean))].sort().map(v=>({v,l:v})))},
  {k:'rate',l:'Rating',of:c=>String(cs(c.id).r),vals:()=>Object.entries(RATE_L).map(([v,l])=>({v,l}))},
  {k:'status',l:'Status',of:(c,x)=>{const s=cs(c.id),o=[];if(s.star)o.push('starred');if(s.r&&s.due<x.now)o.push('due');if(x.gap.has(c.id))o.push('gap');return o},vals:()=>[{v:'starred',l:'⭐ Starred'},{v:'due',l:'⏰ Due now'},{v:'gap',l:'🧩 Open gap'}]}];
+const CRS={k:'course',l:'Courses',all:1,of:c=>c.course,vals:()=>allCourses().map(v=>({v,l:v}))};
+const FMT={k:'fmt',l:'Question formats',of:c=>qtOf(c),vals:()=>Object.entries(TYPES).map(([v,l])=>({v,l}))};
 function mkCtx(f){const x={now:Date.now(),gap:new Set(gaps().map(l=>l.id)),inc:{},exc:{},ids:f.ids?new Set(f.ids):null,terms:(f.q||'').toLowerCase().split(/\s+/).filter(Boolean)};DIMS.forEach(d=>{x.inc[d.k]=inc(f[d.k]);x.exc[d.k]=exc(f[d.k])});return x}
 const HAY=new WeakMap();
 const hay=c=>{let h=HAY.get(c);if(h===undefined){h=(c.term+' '+strip(c.q)+' '+strip(getA(c))+' '+topicsOf(c).join(' ')+' '+c.ch).toLowerCase();HAY.set(c,h)}return h};
@@ -31,15 +38,16 @@ function buildQueue(f=F,pool){const x=mkCtx(f);let q=(pool||(f.ids?deck():DECK()
  if(f.limit>0)q=q.slice(0,f.limit);return q}
 const countMatch=f=>{const x=mkCtx(f);let n=0;for(const c of (f.ids?deck():DECK()))if(passes(c,f,x))n++;return n};
 const cloneF=f=>JSON.parse(JSON.stringify({...f,ids:null}));
-function initialF(){try{const s=JSON.parse(localStorage.getItem('ls_lastF')||'null');if(s)return{...blankF(),...s}}catch(e){}return defaultF()}
+const cleanF=f=>({...blankF(),...f,course:{}});
+function initialF(){try{const s=JSON.parse(localStorage.getItem('ls_lastF')||'null');if(s)return cleanF(s)}catch(e){}return defaultF()}
 function defaultF(){const f=blankF(),d=SET().defFilter;if(d==='unrated')f.rate={0:1};else if(d==='weak'){f.rate={1:1,2:1}}else if(d==='shuffle')f.order='shuffle';return f}
 function resetFilter(){FS.init=1;F=defaultF()}
 const QUICK=[['🆕 Unrated',f=>f.rate={0:1}],['🧩 Shaky',f=>f.rate={1:1,2:1}],['⏰ Due',f=>f.status={due:1}],['🧩 Open gaps',f=>f.status={gap:1}],['⭐ Starred',f=>f.status={starred:1}],['📚 Everything',f=>{}]];
-const filtSummary=f=>{const p=[];DIMS.forEach(d=>{const i=inc(f[d.k]),e=exc(f[d.k]);if(i.length)p.push(d.l+' ✓'+i.length);if(e.length)p.push(d.l+' ✕'+e.length)});if(f.q)p.push('“'+f.q+'”');if(f.limit)p.push('max '+f.limit);return p.join(' · ')||'no filters'};
+const filtSummary=f=>{const p=[];DIMS.forEach(d=>{if(d.k==='course')return;const i=inc(f[d.k]),e=exc(f[d.k]);if(i.length)p.push(d.l+' ✓'+i.length);if(e.length)p.push(d.l+' ✕'+e.length)});if(f.q)p.push('“'+f.q+'”');if(f.limit)p.push('max '+f.limit);return p.join(' · ')||'no filters'};
 
 /* ===== include/exclude sheet ===== */
-function openSheet(f,dk,onChange){const d=DIMS.find(x=>x.k===dk),x=mkCtx(blankF()),cnt={};
- DECK().forEach(c=>[].concat(d.of(c,x)).forEach(v=>cnt[v]=(cnt[v]||0)+1));
+function openSheet(f,dk,onChange){const d=[CRS,FMT,...DIMS].find(x=>x.k===dk),x=mkCtx(blankF()),cnt={};
+ (d.all?deck():DECK()).forEach(c=>[].concat(d.of(c,x)).forEach(v=>cnt[v]=(cnt[v]||0)+1));
  const vals=d.vals().map(v=>({...v,n:cnt[v.v]||0}));const m=f[dk];
  const ov=document.createElement('div');ov.className='sheet-ov';
  ov.innerHTML=`<div class="sheet" role="dialog" aria-label="${d.l}"><div class="row sb"><h2>${d.l}</h2><button class="btn pri sm" id="sd">Done</button></div>
@@ -56,7 +64,7 @@ function openSheet(f,dk,onChange){const d=DIMS.find(x=>x.k===dk),x=mkCtx(blankF(
 
 /* ===== filter bar (used by Study and by each rotation course) ===== */
 const ORDERS=[['source','Source order'],['shuffle','Shuffle'],['weak','Weakest first'],['due','Most overdue'],['new','Unrated first'],['rev','Reverse']];
-function filterBarHTML(f,skip=[]){return `<div class="fbar">${DIMS.filter(d=>!skip.includes(d.k)&&(!['diff','topic'].includes(d.k)||d.vals().length)&&(d.k!=='src'||d.vals().length>1)).map(d=>{const i=inc(f[d.k]).length,e=exc(f[d.k]).length;return `<button class="fbtn ${i||e?'act':''}" data-dim="${d.k}">${d.l}${i?` <b>✓${i}</b>`:''}${e?` <b class="x">✕${e}</b>`:''} ▾</button>`}).join('')}</div>
+function filterBarHTML(f,skip=[]){return `<div class="fbar">${DIMS.filter(d=>d.k!=='course'&&!skip.includes(d.k)&&(!['diff','topic'].includes(d.k)||d.vals().length)&&(d.k!=='src'||d.vals().length>1)).map(d=>{const i=inc(f[d.k]).length,e=exc(f[d.k]).length;return `<button class="fbtn ${i||e?'act':''}" data-dim="${d.k}">${d.l}${i?` <b>✓${i}</b>`:''}${e?` <b class="x">✕${e}</b>`:''} ▾</button>`}).join('')}</div>
  <div class="row mt"><input class="fq" placeholder="Search term, question, answer…" value="${esc(f.q)}" style="flex:1;min-width:150px"><select class="ford" style="width:auto">${ORDERS.map(o=>`<option value="${o[0]}" ${f.order===o[0]?'selected':''}>${o[1]}</option>`).join('')}</select><label class="row sm mu" style="gap:6px">Max<input class="flim" type="number" min="0" value="${f.limit||''}" placeholder="all" style="width:76px"></label></div>`}
 function wireFilterBar(root,f,onChange,skip=[]){const redraw=()=>{const h=document.createElement('div');h.innerHTML=filterBarHTML(f,skip);const nb=$$('.fbtn',h);$$('.fbtn',root).forEach((b,i)=>b.replaceWith(nb[i]));wireBtns()};
  const wireBtns=()=>$$('[data-dim]',root).forEach(b=>b.onclick=()=>openSheet(f,b.dataset.dim,done=>{redraw();onChange(done)}));wireBtns();
@@ -80,7 +88,7 @@ function studyPanel(box){const q=FS.label&&F.ids,act=!F.ids&&filtSummary(F)!=='n
  $('#fd',box).ontoggle=e=>FS.fopen=e.target.open;
  wireFilterBar($('#fbx',box),F,done=>{F.ids=null;try{localStorage.setItem('ls_lastF',JSON.stringify(cloneF(F)))}catch(e){}upd();if(done)applyFilter()});
  $$('[data-q]',box).forEach(b=>b.onclick=()=>{F=blankF();QUICK[+b.dataset.q][1](F);FS.label='';applyFilter();studyPanel(box)});
- $$('[data-pr]',box).forEach(b=>b.onclick=()=>{F={...blankF(),...cloneF(SET().presets[+b.dataset.pr].f)};FS.label='';applyFilter();studyPanel(box)});
+ $$('[data-pr]',box).forEach(b=>b.onclick=()=>{F=cleanF(cloneF(SET().presets[+b.dataset.pr].f));FS.label='';applyFilter();studyPanel(box)});
  $$('[data-pd]',box).forEach(b=>b.onclick=()=>{setSet(s=>s.presets.splice(+b.dataset.pd,1));studyPanel(box)});
  $('#psv',box).onclick=()=>{const n=prompt('Name this filter preset');if(n){setSet(s=>s.presets.push({n:n.slice(0,30),f:cloneF(F)}));studyPanel(box)}}}
 let aft;function applyFilter(now){clearTimeout(aft);const go_=()=>{FS.queue=F.ids?buildQueue({...blankF(),ids:F.ids}):buildQueue(F);FS.empty=!FS.queue.length;FS.card=null;FS.n=0;FS.xp=0;if(!F.ids)FS.label='';FS.cap=FS.queue.length;nextCard();play('start')};now?go_():aft=setTimeout(go_,250)}
@@ -96,7 +104,7 @@ function rotFilter(co){const c=rc(co);let f;
  if(c.src==='main')f={...blankF(),...cloneF(F)};else if(c.src==='custom')f={...blankF(),...(c.f||{})};else{f=blankF();if(SET().defFilter==='unrated')f.rate={0:1}}
  f.course={[co]:1};if(c.src==='default'||c.order!=='source')f.order=c.order;return f}
 const rotQueue=co=>buildQueue(rotFilter(co),deck());
-function rotPanel(box){const r=SET().rot,cc=allCourses();
+function rotPanel(box){const r=SET().rot,cc=courses();
  box.innerHTML=`<p class="mu sm" style="margin-top:0">Interleave courses, one turn at a time. Each course has its own turn length (XP or number of cards) and its own filters.</p>
  ${cc.map(co=>{const c=rc(co);return `<div class="card rcard ${c.on?'':'off'}" data-co="${esc(co)}"><div class="row sb"><label class="row" style="gap:10px"><input type="checkbox" class="tg" data-f="on" ${c.on?'checked':''}><b>${esc(co)}</b></label><span class="mu sm">${rotQueue(co).length} cards in queue</span></div>
   <div class="row mt"><span class="mu sm">Turn =</span><input type="number" min="1" data-f="n" value="${c.n}" style="width:80px"><select data-f="unit" style="width:auto"><option value="xp" ${c.unit==='xp'?'selected':''}>XP</option><option value="cards" ${c.unit==='cards'?'selected':''}>cards</option></select>
@@ -116,7 +124,7 @@ function editRot(co,box){const f={...blankF(),...(rc(co).f||{})},ov=document.cre
  const upd=()=>{$('#rcn',ov).textContent=buildQueue({...f,course:{[co]:1},limit:0},deck()).length+' cards match in this course'};upd();
  wireFilterBar($('#rfb',ov),f,done=>{upd();setRc(co,{f:cloneF(f)})},['course']);
  const close=()=>{setRc(co,{f:cloneF(f)});ov.remove();rotPanel(box)};$('#rd',ov).onclick=close;ov.onclick=e=>{if(e.target===ov)close()}}
-function rotStart(){const r=SET().rot,cc=allCourses().filter(c=>rc(c).on);if(!cc.length)return toast('Switch on at least one course');
+function rotStart(){const r=SET().rot,cc=courses().filter(c=>rc(c).on);if(!cc.length)return toast('Switch on at least one course');
  const q={};cc.forEach(c=>q[c]=rotQueue(c));if(!cc.some(c=>q[c].length))return toast('No cards match those filters');
  Object.assign(R,{active:true,summary:false,courses:cc,q,cur:null,xpTurn:0,nTurn:0,xpTot:0,nTot:0,per:{},paused:false,extend:false,t0:Date.now(),turns:0,seq:0});rotNext(true);play('start')}
 const turnLeft=()=>{const c=rc(R.cur);return c.unit==='cards'?Math.max(0,c.n-(R.nTurn||0))+' cards':Math.max(0,c.n-R.xpTurn)+' XP'};
@@ -168,14 +176,17 @@ addEventListener('keydown',e=>{if(document.querySelector('.sheet-ov'))return;if(
  if(k==='e'||k==='E')return click('#edit');
  if(k==='x'||k==='X')return click('#focus')});
 
-function openCards(patch){FS.init=1;F={...blankF(),...patch};FS.queue=[];FS.card=null;FS.empty=false;FS.label='';R.active=false;R.summary=false;setSet(s=>s.cardMode='study');try{localStorage.setItem('ls_lastF',JSON.stringify(cloneF(F)))}catch(e){}nav('cards');if(location.hash==='#/cards')go()}
+function openCards(patch){patch={...patch};if(patch.course){const m={};Object.keys(patch.course).forEach(k=>m[k]=1);delete patch.course;setSet(s=>s.cscope=m)}FS.init=1;F={...blankF(),...patch};FS.queue=[];FS.card=null;FS.empty=false;FS.label='';R.active=false;R.summary=false;setSet(s=>s.cardMode='study');try{localStorage.setItem('ls_lastF',JSON.stringify(cloneF(F)))}catch(e){}nav('cards');if(location.hash==='#/cards')go()}
 
 function topicList(co){return memo('tl:'+(co||'all')+scopeOf(),()=>{const m={};DECK().filter(x=>!co||co==='all'||x.course===co).forEach(x=>new Set(topicsOf(x)).forEach(t=>m[t]=(m[t]||0)+1));return Object.entries(m).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]))})}
 
 function updProg(){const e=$('#fprog');if(!e)return;e.textContent=FS.cap?(FS.card?FS.cap-FS.queue.length:FS.cap)+' / '+FS.cap:''}
 const TLAB={flash:'Flash',written:'Write',mc:'MCQ',tf:'T/F',match:'Match',cloze:'Fill',order:'Order',num:'Num',label:'Label'};
-function typeStrip(){const el=$('#tstrip');if(!el)return;const T=SET().types,all=Object.keys(TYPES).every(k=>T[k]);
- el.innerHTML=`<button class="tchip def ${all?'on':''}" data-d>✦ Default</button>`+Object.keys(TYPES).map(k=>`<button class="tchip ${T[k]?'on':''}" data-t="${k}" title="${TYPES[k]} · double-click = only this type">${TLAB[k]}</button>`).join('');
+function typeStrip(){const el=$('#tstrip');if(!el)return;const T=SET().types,off=Object.keys(TYPES).filter(k=>!T[k]);
+ el.innerHTML=`<button class="fbtn ${off.length?'act':''}" id="fmtb">Question formats${off.length?` <b class="x">✕${off.length}</b>`:''} ▾</button><span class="mu sm">Formats you turn off aren’t removed — those cards just appear in an allowed format.</span>`;
  const after=()=>{typeStrip();if(FS.card&&!FS.shown&&!R.active){FS.type=typeFor(FS.card);FS.mc=FS.tfq=FS.mg=FS.ord=FS.numr=FS.lab=FS.cz=null;paintCard()}};
- $$('[data-t]',el).forEach(b=>{b.onclick=()=>{const k=b.dataset.t;setSet(s=>{s.types[k]=s.types[k]?0:1;if(!Object.values(s.types).some(Boolean))s.types[k]=1});play('pick');after()};b.ondblclick=()=>{const k=b.dataset.t;setSet(s=>Object.keys(s.types).forEach(x=>s.types[x]=x===k?1:0));after()}});
- $('[data-d]',el).onclick=()=>{setSet(s=>Object.keys(s.types).forEach(x=>s.types[x]=1));after()}}
+ $('#fmtb',el).onclick=()=>{const m={};Object.keys(TYPES).forEach(k=>{if(!T[k])m[k]=-1});
+  openSheet({fmt:m},'fmt',done=>{const on=Object.keys(m).filter(k=>m[k]===1),ex=Object.keys(m).filter(k=>m[k]===-1),nt={};
+   Object.keys(TYPES).forEach(k=>nt[k]=on.length?(on.includes(k)?1:0):(ex.includes(k)?0:1));
+   if(Object.values(nt).some(Boolean))setSet(x=>Object.assign(x.types,nt));else if(done)toast('Keep at least one format allowed');
+   if(done)after()})}}
