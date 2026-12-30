@@ -175,8 +175,8 @@ s{color:var(--bad);opacity:.8;font-size:.8em;margin-left:6px}.cz s{display:block
 .pgin{max-width:1100px;margin:0 auto}
 .hdr{position:sticky;top:0;z-index:45;display:flex;align-items:center;gap:10px;margin:-26px calc(-1*clamp(14px,3vw,40px)) 16px;padding:calc(10px + env(safe-area-inset-top)) clamp(14px,3vw,40px) 10px;background:color-mix(in oklab,var(--bg) 78%,transparent);backdrop-filter:blur(22px);border-bottom:1px solid var(--line)}
 .lsb{display:grid;place-items:center;width:44px;height:44px;border-radius:13px;background:linear-gradient(135deg,var(--a),var(--a2));color:#fff;font-weight:900;text-decoration:none;letter-spacing:-.03em;flex:none}
-.csel{position:relative;flex:1;min-width:0}.csel select{appearance:none;border:0;background:transparent;font-size:1.2rem;font-weight:800;letter-spacing:-.02em;padding:8px 30px 8px 6px;text-overflow:ellipsis;cursor:pointer;color:var(--tx)}.csel select:focus{box-shadow:none}
-.csel svg{position:absolute;right:4px;top:50%;width:18px;height:18px;transform:translateY(-50%);pointer-events:none;color:var(--mu)}
+.csel{flex:1;min-width:0;display:flex;align-items:center;gap:6px;border:0;background:transparent;color:var(--tx);font:inherit;font-size:1.05rem;font-weight:800;letter-spacing:-.02em;padding:8px 6px;cursor:pointer;text-align:left}.csel:focus-visible{outline:2px solid var(--a);border-radius:10px}
+.csel span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.csel svg{flex:none;width:18px;height:18px;color:var(--mu)}
 .ring{position:relative;width:48px;height:48px;display:grid;place-items:center;cursor:pointer;flex:none;text-decoration:none;color:var(--tx)}.ring svg{position:absolute;inset:0}.ring b{font-size:.85rem;z-index:1}
 .rbg{fill:none;stroke:var(--glass2);stroke-width:4}.rfg{fill:none;stroke:var(--a2);stroke-width:4;stroke-linecap:round;transition:stroke-dashoffset .6s}
 .sdot{position:absolute;right:2px;bottom:2px;width:10px;height:10px;border-radius:50%;background:var(--mu);border:2px solid var(--bg)}.sdot.ok{background:var(--ok)}.sdot.err{background:var(--bad)}.sdot.busy{background:var(--warn);animation:pulse 1s infinite}.sdot.off{background:transparent;border-color:var(--mu)}
@@ -214,3 +214,4 @@ body.focus nav.side,body.focus .tabbar,body.focus .hdr,body.focus #cmode,body.fo
 body.focus .app{grid-template-columns:minmax(0,1fr)}
 body.focus main{padding-top:56px;padding-bottom:40px}
 body.focus .deck{margin-top:0}
+.tstrip{align-items:center}.tstrip .fbtn{white-space:nowrap;flex:none}.tstrip .mu{white-space:normal;min-width:180px}

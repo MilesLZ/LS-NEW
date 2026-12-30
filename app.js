@@ -1,5 +1,5 @@
 'use strict';
-const BUILD='2026-12-23b';
+const BUILD='2026-12-24b';
 /* ===== helpers ===== */
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -28,11 +28,12 @@ const DEF={theme:'dark',accent:'#7c5cff',accent2:'#00e0c6',fs:100,cw:640,goal:10
  types:{flash:1,written:1,mc:1,tf:1,match:1,cloze:1,order:1,num:1,label:1},
  tagType:{quiz:'mc',definition:'written',formula:'written',procedure:'written',problem:'written',concept:'flash',exam:'flash',cloze:'cloze',sequence:'order',numeric:'num',diagram:'label'},
  snd:{master:true,vol:.5,ev:{},vib:true},exam:'',token:'',syncUrl:location.protocol.startsWith('http')&&location.hostname!=='localhost'?location.origin:'https://ls-sync.m-mendelson-delage.workers.dev',
- presets:[],cardMode:'study',lastF:null,scope:'all',
+ presets:[],cardMode:'study',lastF:null,scope:'all',cscope:{},
  rot:{mode:'turn',stop:'manual',stopVal:30,skip:true,c:{}}};
 const merge=(d,s)=>{const o=Array.isArray(d)?[...d]:{...d};for(const k in s||{})o[k]=(d&&typeof d[k]==='object'&&!Array.isArray(d[k])&&s[k]&&typeof s[k]==='object')?merge(d[k],s[k]):s[k];return o};
 const pruneCards=m=>{for(const k in m){const s=m[k];if(!s.r&&!s.star&&!s.n)delete m[k]}return m};
-const normDB=x=>({cv:x.cv||((x.custom&&x.custom.length)?1:0),bv:x.bv||0,cvSent:x.cvSent||0,cards:pruneCards(x.cards||{}),log:x.log||[],days:x.days||{},xp:x.xp||0,custom:x.custom||[],cp:x.cp||{},deleted:x.deleted||{},setT:x.setT||0,mix:x.mix||{},ach:x.ach||{},set:merge(DEF,x.set),t:x.t||0});
+const migScope=s=>{if(s.scope&&s.scope!=='all'&&!Object.keys(s.cscope||{}).length)s.cscope={[s.scope]:1};s.scope='all';return s};
+const normDB=x=>({cv:x.cv||((x.custom&&x.custom.length)?1:0),bv:x.bv||0,cvSent:x.cvSent||0,cards:pruneCards(x.cards||{}),log:x.log||[],days:x.days||{},xp:x.xp||0,custom:x.custom||[],cp:x.cp||{},deleted:x.deleted||{},setT:x.setT||0,mix:x.mix||{},ach:x.ach||{},set:migScope(merge(DEF,x.set)),t:x.t||0});
 let DB=(()=>{try{return normDB(JSON.parse(localStorage.getItem('ls2')||'null')||{})}catch(e){return normDB({})}})();
 /* IndexedDB mirror: used when localStorage refuses writes (some iOS/Safari states) */
 const idb={open(){return this.p||(this.p=new Promise((res,rej)=>{try{const r=indexedDB.open('ls',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);r.onblocked=()=>rej(new Error('blocked'))}catch(e){rej(e)}}))},
@@ -58,9 +59,11 @@ function deck(){const k=DB.cv+'/'+window.LS_DATA.length+'/'+DB.custom.length;if(
 const byId=id=>{deck();return _bid.get(id)};
 const memo=(n,f)=>{deck();return n in _memo?_memo[n]:(_memo[n]=f())};
 const allCourses=()=>memo('co',()=>[...new Set(deck().map(c=>c.course))]);
-const scopeOf=()=>{const s=SET().scope;return s&&s!=='all'&&allCourses().includes(s)?s:'all'};
-const DECK=()=>{const s=scopeOf();return s==='all'?deck():memo('sc:'+s,()=>deck().filter(c=>c.course===s))};
-const courses=()=>{const s=scopeOf();return s==='all'?allCourses():[s]};
+/* course scope (top bar): each course is included (1) or excluded (-1); none set = all courses */
+const courseOk=co=>{const m=SET().cscope||{},ks=Object.keys(m).filter(k=>m[k]&&allCourses().includes(k)),i=ks.filter(k=>m[k]===1);return(!i.length||i.includes(co))&&m[co]!==-1};
+const scopeOf=()=>{const m=SET().cscope||{},ks=Object.keys(m).filter(k=>m[k]&&allCourses().includes(k)).sort();return ks.length?ks.map(k=>m[k]+k).join('|'):'all'};
+const DECK=()=>{const s=scopeOf();return s==='all'?deck():memo('sc:'+s,()=>deck().filter(c=>courseOk(c.course)))};
+const courses=()=>scopeOf()==='all'?allCourses():allCourses().filter(courseOk);
 const chapters=co=>memo('ch:'+(co||'all')+'|'+scopeOf(),()=>[...new Set(((co&&co!=='all')?deck().filter(c=>c.course===co):DECK()).map(c=>c.ch))]);
 const bankChanged=()=>{DB.cv++;save()};
 /* card state: reads never create entries (keeps storage and sync small); writes go through cw() */
@@ -138,7 +141,7 @@ function undoLast(){const u=UNDO;if(!u)return null;UNDO=null;clearTimeout(u.time
  if(u.mk&&DB.mix[u.mk]){DB.mix[u.mk]--;if(!DB.mix[u.mk])delete DB.mix[u.mk]}
  save();return u.id}
 const latest=id=>{for(let i=DB.log.length-1;i>=0;i--)if(DB.log[i].id===id)return DB.log[i]};
-function gaps(){const seen={},out=[];for(let i=DB.log.length-1;i>=0;i--){const l=DB.log[i];if(seen[l.id])continue;seen[l.id]=1;const c=byId(l.id);if(l.res!=='right'&&c&&(scopeOf()==='all'||c.course===scopeOf()))out.push(l)}return out}
+function gaps(){const seen={},out=[];for(let i=DB.log.length-1;i>=0;i--){const l=DB.log[i];if(seen[l.id])continue;seen[l.id]=1;const c=byId(l.id);if(l.res!=='right'&&c&&courseOk(c.course))out.push(l)}return out}
 
 /* ===== queue ===== */
 const topicsOf=c=>(Array.isArray(c.tags)?c.tags:[]).map(x=>String(x).trim().toLowerCase()).filter(Boolean);
